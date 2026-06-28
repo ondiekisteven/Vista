@@ -1,7 +1,8 @@
 from PySide6.QtWidgets import QWidget, QLabel, QVBoxLayout
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont, QIcon
+from PySide6.QtGui import QColor, QIcon, QPainter
 
+from app_settings import load_settings
 from helpers import PresentationRenderer, resource_path
 
 
@@ -10,6 +11,8 @@ class OutputWindow(QWidget):
     def __init__(self):
         super().__init__()
 
+        self.settings = load_settings()
+
         self.setWindowTitle("Presentation Output")
         self.setWindowIcon(QIcon(str(resource_path("assets/icon.ico"))))
 
@@ -17,12 +20,10 @@ class OutputWindow(QWidget):
             Qt.Window |
             Qt.FramelessWindowHint
         )
-
         self.setAttribute(Qt.WA_TranslucentBackground)
 
-        self.resize(1500, 250)
-
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
 
         self.label = PresentationRenderer()
 
@@ -35,13 +36,34 @@ class OutputWindow(QWidget):
             background:transparent;
         """)
 
-        font = QFont()
-        font.setPointSize(34)
-        font.setBold(True)
-
-        self.label.setFont(font)
-
         layout.addWidget(self.label)
+        self.apply_settings(self.settings)
+
+    def apply_settings(self, settings):
+        self.settings = settings
+
+        self.resize(
+            settings["output_width"],
+            settings["output_height"]
+        )
+
+        self.label.min_font_size = settings["min_font_size"]
+        self.label.max_font_size = settings["max_font_size"]
+
+        self.setStyleSheet("background: transparent;")
+
+        self.label.update()
+        self.update()
+
+    def paintEvent(self, event):
+        if self.settings["transparent_output"]:
+            return
+
+        painter = QPainter(self)
+        painter.fillRect(
+            self.rect(),
+            QColor(self.settings["background_color"])
+        )
 
     def update_text(self, text):
         self.label.set_text(text)

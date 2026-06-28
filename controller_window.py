@@ -1,11 +1,15 @@
 import json
-import os
-from pathlib import Path
 import shutil
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QCloseEvent, QFont, QIcon
+from PySide6.QtGui import QColor, QCloseEvent, QFont, QIcon
 from PySide6.QtWidgets import (
+    QCheckBox,
+    QColorDialog,
+    QFormLayout,
+    QPushButton,
+    QSpinBox,
+    QTabWidget,
     QWidget,
     QListWidget,
     QListWidgetItem,
@@ -16,13 +20,8 @@ from PySide6.QtWidgets import (
     QSplitter,
 )
 
+from app_settings import APP_NAME, DATA_DIR, load_settings, save_settings
 from helpers import resource_path
-
-
-APP_NAME = "Vista"
-
-data_dir = Path(os.getenv("LOCALAPPDATA")) / APP_NAME
-data_dir.mkdir(parents=True, exist_ok=True)
 
 
 class ControllerWindow(QWidget):
@@ -31,6 +30,7 @@ class ControllerWindow(QWidget):
         super().__init__()
 
         self.output = output
+        self.settings = load_settings()
 
         self.songs = []
         self.filtered_songs = []
@@ -53,6 +53,9 @@ class ControllerWindow(QWidget):
     def build_ui(self):
 
         root = QHBoxLayout(self)
+
+        tabs = QTabWidget()
+        root.addWidget(tabs)
 
         splitter = QSplitter(Qt.Horizontal)
 
@@ -109,7 +112,73 @@ class ControllerWindow(QWidget):
         splitter.setStretchFactor(0, 1)
         splitter.setStretchFactor(1, 2)
 
-        root.addWidget(splitter)
+        tabs.addTab(splitter, "Songs")
+        tabs.addTab(self.build_settings_page(), "Settings")
+
+    def build_settings_page(self):
+
+        page = QWidget()
+        layout = QVBoxLayout(page)
+
+        title = QLabel("Output Settings")
+        title.setFont(QFont("Arial", 14, QFont.Bold))
+        layout.addWidget(title)
+
+        form = QFormLayout()
+        form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+
+        self.outputWidth = QSpinBox()
+        self.outputWidth.setRange(200, 10000)
+        self.outputWidth.setSuffix(" px")
+        self.outputWidth.setValue(self.settings["output_width"])
+        self.outputWidth.valueChanged.connect(self.settings_changed)
+        form.addRow("Output width", self.outputWidth)
+
+        self.outputHeight = QSpinBox()
+        self.outputHeight.setRange(100, 10000)
+        self.outputHeight.setSuffix(" px")
+        self.outputHeight.setValue(self.settings["output_height"])
+        self.outputHeight.valueChanged.connect(self.settings_changed)
+        form.addRow("Output height", self.outputHeight)
+
+        self.minFontSize = QSpinBox()
+        self.minFontSize.setRange(6, 300)
+        self.minFontSize.setSuffix(" pt")
+        self.minFontSize.setValue(self.settings["min_font_size"])
+        self.minFontSize.valueChanged.connect(self.settings_changed)
+        form.addRow("Minimum font size", self.minFontSize)
+
+        self.maxFontSize = QSpinBox()
+        self.maxFontSize.setRange(6, 300)
+        self.maxFontSize.setSuffix(" pt")
+        self.maxFontSize.setValue(self.settings["max_font_size"])
+        self.maxFontSize.valueChanged.connect(self.settings_changed)
+        form.addRow("Maximum font size", self.maxFontSize)
+
+        self.transparentOutput = QCheckBox("Transparent output window")
+        self.transparentOutput.setChecked(self.settings["transparent_output"])
+        self.transparentOutput.toggled.connect(self.settings_changed)
+        self.transparentOutput.toggled.connect(self.update_background_controls)
+        form.addRow("Background mode", self.transparentOutput)
+
+        colorRow = QHBoxLayout()
+        self.backgroundColorButton = QPushButton("Choose color")
+        self.backgroundColorButton.clicked.connect(self.choose_background_color)
+
+        self.backgroundColorPreview = QLabel()
+        self.backgroundColorPreview.setFixedSize(52, 24)
+
+        colorRow.addWidget(self.backgroundColorButton)
+        colorRow.addWidget(self.backgroundColorPreview)
+        colorRow.addStretch()
+        form.addRow("Background color", colorRow)
+
+        layout.addLayout(form)
+        layout.addStretch()
+
+        self.update_background_controls()
+
+        return page
 
     ####################################################################
     # Library
@@ -117,7 +186,7 @@ class ControllerWindow(QWidget):
 
     def load_library(self):
 
-        lyrics_file = data_dir / "lyrics.json"
+        lyrics_file = DATA_DIR / "lyrics.json"
 
         # First run
         if not lyrics_file.exists():
@@ -220,6 +289,54 @@ class ControllerWindow(QWidget):
         slide = self.current_slides[row]
 
         self.output.update_text(slide)
+
+    ####################################################################
+    # Settings
+    ####################################################################
+
+    def settings_changed(self):
+
+        if self.minFontSize.value() > self.maxFontSize.value():
+            self.maxFontSize.setValue(self.minFontSize.value())
+
+        self.settings.update({
+            "output_width": self.outputWidth.value(),
+            "output_height": self.outputHeight.value(),
+            "min_font_size": self.minFontSize.value(),
+            "max_font_size": self.maxFontSize.value(),
+            "transparent_output": self.transparentOutput.isChecked(),
+        })
+
+        self.settings = save_settings(self.settings)
+        self.output.apply_settings(self.settings)
+        self.update_background_controls()
+
+    def choose_background_color(self):
+
+        color = QColorDialog.getColor(
+            QColor(self.settings["background_color"]),
+            self,
+            "Choose Output Background"
+        )
+
+        if not color.isValid():
+            return
+
+        self.settings["background_color"] = color.name()
+        self.settings = save_settings(self.settings)
+        self.output.apply_settings(self.settings)
+        self.update_background_controls()
+
+    def update_background_controls(self):
+
+        color = self.settings["background_color"]
+        is_transparent = self.transparentOutput.isChecked()
+
+        self.backgroundColorButton.setEnabled(not is_transparent)
+        self.backgroundColorPreview.setEnabled(not is_transparent)
+        self.backgroundColorPreview.setStyleSheet(
+            f"background-color: {color}; border: 1px solid #888;"
+        )
 
     ####################################################################
     # Keyboard Navigation
