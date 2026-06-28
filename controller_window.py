@@ -24,6 +24,155 @@ from app_settings import APP_NAME, DATA_DIR, load_settings, save_settings
 from helpers import resource_path
 
 
+CONTROLLER_STYLE = """
+QWidget {
+    background: #0f1115;
+    color: #eef2f7;
+    font-family: Segoe UI;
+    font-size: 13px;
+}
+
+QTabWidget::pane {
+    border: 0;
+    margin-top: 8px;
+}
+
+QTabBar::tab {
+    background: #171b22;
+    color: #aeb7c4;
+    border: 1px solid #262d38;
+    border-bottom: 0;
+    padding: 10px 18px;
+    margin-right: 6px;
+    border-top-left-radius: 7px;
+    border-top-right-radius: 7px;
+}
+
+QTabBar::tab:selected {
+    background: #202631;
+    color: #ffffff;
+}
+
+QTabBar::tab:hover {
+    color: #ffffff;
+    background: #1c222c;
+}
+
+QWidget#Panel {
+    background: #171b22;
+    border: 1px solid #262d38;
+    border-radius: 8px;
+}
+
+QWidget#SettingsPanel {
+    background: #171b22;
+    border: 1px solid #262d38;
+    border-radius: 8px;
+}
+
+QLabel#SectionTitle {
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+QLabel#MutedText {
+    color: #8f9aaa;
+    font-size: 12px;
+}
+
+QLineEdit,
+QSpinBox {
+    background: #10141b;
+    color: #f7f9fc;
+    border: 1px solid #2b3442;
+    border-radius: 6px;
+    padding: 8px 10px;
+    selection-background-color: #2f6fed;
+}
+
+QLineEdit:focus,
+QSpinBox:focus {
+    border-color: #4f8cff;
+}
+
+QSpinBox::up-button,
+QSpinBox::down-button {
+    width: 20px;
+    border: 0;
+    background: #202631;
+}
+
+QListWidget {
+    background: #10141b;
+    border: 1px solid #2b3442;
+    border-radius: 8px;
+    outline: 0;
+    padding: 6px;
+}
+
+QListWidget::item {
+    color: #dfe6ef;
+    border-radius: 6px;
+    padding: 9px 10px;
+    margin: 2px;
+}
+
+QListWidget::item:hover {
+    background: #1d2531;
+}
+
+QListWidget::item:selected {
+    background: #2f6fed;
+    color: #ffffff;
+}
+
+QPushButton {
+    background: #2f6fed;
+    color: #ffffff;
+    border: 0;
+    border-radius: 6px;
+    padding: 9px 14px;
+    font-weight: 600;
+}
+
+QPushButton:hover {
+    background: #3f7df1;
+}
+
+QPushButton:disabled {
+    background: #242a34;
+    color: #6f7886;
+}
+
+QCheckBox {
+    spacing: 8px;
+    color: #dfe6ef;
+}
+
+QCheckBox::indicator {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1px solid #3a4554;
+    background: #10141b;
+}
+
+QCheckBox::indicator:checked {
+    background: #2f6fed;
+    border-color: #2f6fed;
+}
+
+QSplitter::handle {
+    background: #0f1115;
+}
+
+QSplitter::handle:horizontal {
+    width: 10px;
+}
+"""
+
+
 class ControllerWindow(QWidget):
 
     def __init__(self, output):
@@ -41,6 +190,8 @@ class ControllerWindow(QWidget):
         self.setWindowIcon(QIcon(str(resource_path("assets/icon.ico"))))
 
         self.resize(1100, 700)
+        self.setFont(QFont("Segoe UI", 10))
+        self.setStyleSheet(CONTROLLER_STYLE)
 
         self.build_ui()
 
@@ -53,8 +204,11 @@ class ControllerWindow(QWidget):
     def build_ui(self):
 
         root = QHBoxLayout(self)
+        root.setContentsMargins(18, 18, 18, 18)
+        root.setSpacing(0)
 
         tabs = QTabWidget()
+        tabs.setDocumentMode(True)
         root.addWidget(tabs)
 
         splitter = QSplitter(Qt.Horizontal)
@@ -64,12 +218,23 @@ class ControllerWindow(QWidget):
         ###########################################################
 
         left = QWidget()
+        left.setObjectName("Panel")
         leftLayout = QVBoxLayout(left)
+        leftLayout.setContentsMargins(18, 18, 18, 18)
+        leftLayout.setSpacing(12)
 
         title = QLabel("Songs")
-        title.setFont(QFont("Arial", 14, QFont.Bold))
+        title.setObjectName("SectionTitle")
 
-        leftLayout.addWidget(title)
+        self.songCount = QLabel("0 songs")
+        self.songCount.setObjectName("MutedText")
+
+        leftHeader = QHBoxLayout()
+        leftHeader.addWidget(title)
+        leftHeader.addStretch()
+        leftHeader.addWidget(self.songCount)
+
+        leftLayout.addLayout(leftHeader)
 
         self.search = QLineEdit()
         self.search.setPlaceholderText("Search songs...")
@@ -78,6 +243,7 @@ class ControllerWindow(QWidget):
         leftLayout.addWidget(self.search)
 
         self.songList = QListWidget()
+        self.songList.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.songList.currentRowChanged.connect(
             self.song_selected
         )
@@ -89,14 +255,26 @@ class ControllerWindow(QWidget):
         ###########################################################
 
         right = QWidget()
+        right.setObjectName("Panel")
         rightLayout = QVBoxLayout(right)
+        rightLayout.setContentsMargins(18, 18, 18, 18)
+        rightLayout.setSpacing(12)
 
         self.songTitle = QLabel("No Song Selected")
-        self.songTitle.setFont(QFont("Arial", 14, QFont.Bold))
+        self.songTitle.setObjectName("SectionTitle")
 
-        rightLayout.addWidget(self.songTitle)
+        self.slideCount = QLabel("0 slides")
+        self.slideCount.setObjectName("MutedText")
+
+        rightHeader = QHBoxLayout()
+        rightHeader.addWidget(self.songTitle)
+        rightHeader.addStretch()
+        rightHeader.addWidget(self.slideCount)
+
+        rightLayout.addLayout(rightHeader)
 
         self.slideList = QListWidget()
+        self.slideList.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 
         self.slideList.currentRowChanged.connect(
             self.slide_selected
@@ -119,13 +297,25 @@ class ControllerWindow(QWidget):
 
         page = QWidget()
         layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+
+        panel = QWidget()
+        panel.setObjectName("SettingsPanel")
+        panelLayout = QVBoxLayout(panel)
+        panelLayout.setContentsMargins(22, 22, 22, 22)
+        panelLayout.setSpacing(18)
 
         title = QLabel("Output Settings")
-        title.setFont(QFont("Arial", 14, QFont.Bold))
-        layout.addWidget(title)
+        title.setObjectName("SectionTitle")
+        panelLayout.addWidget(title)
 
         form = QFormLayout()
         form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        form.setLabelAlignment(Qt.AlignRight)
+        form.setFormAlignment(Qt.AlignTop)
+        form.setHorizontalSpacing(18)
+        form.setVerticalSpacing(14)
 
         self.outputWidth = QSpinBox()
         self.outputWidth.setRange(200, 10000)
@@ -173,7 +363,10 @@ class ControllerWindow(QWidget):
         colorRow.addStretch()
         form.addRow("Background color", colorRow)
 
-        layout.addLayout(form)
+        panelLayout.addLayout(form)
+        panelLayout.addStretch()
+
+        layout.addWidget(panel)
         layout.addStretch()
 
         self.update_background_controls()
@@ -209,6 +402,8 @@ class ControllerWindow(QWidget):
         for song in self.filtered_songs:
 
             self.songList.addItem(song["title"])
+
+        self.songCount.setText(f"{len(self.filtered_songs)} songs")
 
         if self.songList.count():
             self.songList.setCurrentRow(0)
@@ -276,6 +471,8 @@ class ControllerWindow(QWidget):
 
         if self.slideList.count():
             self.slideList.setCurrentRow(0)
+
+        self.slideCount.setText(f"{self.slideList.count()} slides")
 
     ####################################################################
     # Slide Selection
