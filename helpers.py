@@ -1,3 +1,7 @@
+import json
+from pathlib import Path
+import sys
+
 from PySide6.QtWidgets import QWidget
 from PySide6.QtGui import (
     QPainter,
@@ -9,6 +13,94 @@ from PySide6.QtGui import (
     QFontMetrics
 )
 from PySide6.QtCore import Qt, QRectF
+from bs4 import BeautifulSoup
+import re
+
+
+def insert_chorus_after_each_verse(lyrics: str) -> str:
+    """
+    Rearranges a hymn so the chorus appears after every verse.
+
+    Supports markers such as:
+      CHORUS:
+      Chorus:
+    """
+
+    stanzas = [
+        stanza.strip()
+        for stanza in lyrics.strip().split("\n\n")
+        if stanza.strip()
+    ]
+
+    chorus = None
+    verses = []
+
+    chorus_pattern = re.compile(
+        r'^(CHORUS|Chorus)\s*:?',
+        re.IGNORECASE
+    )
+
+    for stanza in stanzas:
+        if chorus_pattern.match(stanza):
+            chorus = stanza
+        else:
+            verses.append(stanza)
+
+    if chorus is None:
+        return lyrics
+
+    result = []
+
+    for i, verse in enumerate(verses):
+        result.append(verse)
+
+        # Don't append after the final verse
+        # if i < len(verses) - 1:
+        result.append(chorus)
+
+    return "\n\n".join(result)
+
+
+def html_to_text(html: str) -> str:
+    soup = BeautifulSoup(html, "html.parser")
+
+    # Convert <br> tags to newlines
+    for br in soup.find_all("br"):
+        br.replace_with("\n")
+
+    # Get plain text
+    text = soup.get_text()
+
+    # Remove trailing whitespace from each line
+    lines = [line.rstrip() for line in text.splitlines()]
+
+    # Remove empty lines at the beginning/end while preserving internal ones
+    return "\n".join(lines).strip()
+
+
+def clean_song_file(filename):
+    with open(filename, "r", encoding="utf-8") as f:
+        songs = json.load(f)
+
+    for song in songs:
+        if "lyrics" in song:
+            song["lyrics"] = insert_chorus_after_each_verse(song["lyrics"])
+
+            if song['title'] in song['lyrics']: 
+                print(f"cleaning {song['title']}")
+                song['lyrics'] = song['lyrics'].replace(song['title'], '')
+
+    with open(filename, "w", encoding="utf-8") as f:
+        json.dump(songs, f, ensure_ascii=False, indent=2)
+
+    print(f"Cleaned {len(songs)} songs.")
+
+
+def resource_path(relative_path):
+    if hasattr(sys, "_MEIPASS"):
+        return Path(sys._MEIPASS) / relative_path
+
+    return Path(__file__).parent / relative_path
 
 
 class PresentationRenderer(QWidget):

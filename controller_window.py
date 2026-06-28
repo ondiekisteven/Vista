@@ -2,10 +2,9 @@ import json
 import os
 from pathlib import Path
 import shutil
-import sys
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QCloseEvent, QFont
+from PySide6.QtGui import QCloseEvent, QFont, QIcon
 from PySide6.QtWidgets import (
     QWidget,
     QListWidget,
@@ -17,19 +16,13 @@ from PySide6.QtWidgets import (
     QSplitter,
 )
 
+from helpers import resource_path
+
 
 APP_NAME = "Vista"
 
 data_dir = Path(os.getenv("LOCALAPPDATA")) / APP_NAME
 data_dir.mkdir(parents=True, exist_ok=True)
-
-
-
-def resource_path(relative_path):
-    if hasattr(sys, "_MEIPASS"):
-        return Path(sys._MEIPASS) / relative_path
-
-    return Path(__file__).parent / relative_path
 
 
 class ControllerWindow(QWidget):
@@ -44,6 +37,9 @@ class ControllerWindow(QWidget):
         self.current_slides = []
 
         self.setWindowTitle(APP_NAME)
+        
+        self.setWindowIcon(QIcon(str(resource_path("assets/icon.ico"))))
+
         self.resize(1100, 700)
 
         self.build_ui()

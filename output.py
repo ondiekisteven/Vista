@@ -1,8 +1,8 @@
 from PySide6.QtWidgets import QWidget, QLabel, QVBoxLayout
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QIcon
 
-from helpers import PresentationRenderer
+from helpers import PresentationRenderer, resource_path
 
 
 class OutputWindow(QWidget):
@@ -11,6 +11,7 @@ class OutputWindow(QWidget):
         super().__init__()
 
         self.setWindowTitle("Presentation Output")
+        self.setWindowIcon(QIcon(str(resource_path("assets/icon.ico"))))
 
         self.setWindowFlags(
             Qt.Window |
