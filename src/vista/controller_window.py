@@ -23,7 +23,13 @@ from PySide6.QtWidgets import (
     QStyle,
 )
 
-from .app_settings import APP_NAME, DATA_DIR, load_settings, save_settings
+from .app_settings import (
+    APP_NAME,
+    DATA_DIR,
+    load_settings,
+    save_settings,
+    update_remote_pairing_state,
+)
 from .helpers import resource_path
 from .app_version import APP_VERSION
 from .update_checker import UpdateCheckWorker
@@ -205,6 +211,7 @@ QSplitter::handle:horizontal {
 
 class ControllerWindow(QWidget):
     connectRemoteRequested = Signal()
+    changeRemoteRequested = Signal()
 
     def __init__(self, output, remote_mode=False):
         super().__init__()
@@ -212,6 +219,8 @@ class ControllerWindow(QWidget):
         self.output = output
         self.remote_mode = remote_mode
         self.settings = load_settings()
+        if not self.remote_mode:
+            self.settings = update_remote_pairing_state(self.settings)
 
         self.songs = []
         self.filtered_songs = []
@@ -231,7 +240,9 @@ class ControllerWindow(QWidget):
         self.update_check_thread = None
         self.update_check_worker = None
         self.update_check_automatic = False
-        self.remoteServer = None if remote_mode else RemoteControlServer(self, output, self)
+        self.remoteServer = None if remote_mode else RemoteControlServer(
+            self, output, self.settings["remote_pairing_code"], self
+        )
 
         self.build_ui()
 
@@ -396,10 +407,25 @@ class ControllerWindow(QWidget):
         title.setObjectName("SectionTitle")
         layout.addWidget(title)
         layout.addWidget(QLabel("Presentation commands are sent to the connected output laptop."))
-        self.remoteStatus = QLabel("Connected to output laptop")
+        initially_connected = self.output.is_connected
+        self.remoteStatus = QLabel(
+            "Connected to output laptop" if initially_connected else "Disconnected from output laptop."
+        )
         self.remoteStatus.setObjectName("MutedText")
         self.remoteStatus.setWordWrap(True)
         layout.addWidget(self.remoteStatus)
+        self.remoteReconnectButton = QPushButton("Reconnect")
+        self.remoteReconnectButton.clicked.connect(lambda: self.output.reconnect())
+        layout.addWidget(self.remoteReconnectButton)
+        self.changeRemoteButton = QPushButton("Find or connect to another output")
+        self.changeRemoteButton.setObjectName("SecondaryActionButton")
+        self.changeRemoteButton.clicked.connect(lambda: self.changeRemoteRequested.emit())
+        layout.addWidget(self.changeRemoteButton)
+        self.output.connecting.connect(lambda: self.update_remote_status("Connecting to output laptop..."))
+        self.output.authenticated.connect(lambda: self.update_remote_status("Connected to output laptop"))
+        self.output.failed.connect(lambda message: self.update_remote_status(f"Connection failed: {message}"))
+        self.output.disconnected.connect(lambda: self.update_remote_status("Disconnected from output laptop."))
+        self.remoteReconnectButton.setEnabled(not initially_connected)
         layout.addStretch()
         return page
 
@@ -475,6 +501,13 @@ class ControllerWindow(QWidget):
         self.remoteControlEnabled.setChecked(self.settings["remote_control_enabled"])
         self.remoteControlEnabled.toggled.connect(self.set_remote_control_enabled)
         form.addRow("Remote control", self.remoteControlEnabled)
+        self.remotePersistentInfo = QLabel(
+            "Vista remembers this setting and starts listening automatically when enabled. "
+            "The pairing code survives restarts and changes after remote listening has been off for 3 hours."
+        )
+        self.remotePersistentInfo.setObjectName("MutedText")
+        self.remotePersistentInfo.setWordWrap(True)
+        form.addRow("", self.remotePersistentInfo)
 
         self.remoteStatus = QLabel("Remote control is off")
         self.remoteStatus.setObjectName("MutedText")
@@ -490,7 +523,7 @@ class ControllerWindow(QWidget):
         self.remoteConnectionInfo.setTextInteractionFlags(Qt.TextSelectableByMouse)
 
         self.connectRemoteButton = QPushButton("Connect to another Vista output")
-        self.connectRemoteButton.clicked.connect(self.connectRemoteRequested.emit)
+        self.connectRemoteButton.clicked.connect(lambda: self.connectRemoteRequested.emit())
 
         colorRow = QHBoxLayout()
         self.backgroundColorButton = QPushButton("Choose color")
@@ -831,11 +864,15 @@ class ControllerWindow(QWidget):
         if self.remote_mode or not self.remoteServer:
             return
         self.settings["remote_control_enabled"] = bool(enabled)
-        self.settings = save_settings(self.settings)
+        self.settings = update_remote_pairing_state(self.settings)
+        self.remoteServer.pairing_code = self.settings["remote_pairing_code"]
+        self.update_remote_connection_info()
 
         if enabled and not self.remoteServer.start():
             self.settings["remote_control_enabled"] = False
-            self.settings = save_settings(self.settings)
+            self.settings = update_remote_pairing_state(self.settings)
+            self.remoteServer.pairing_code = self.settings["remote_pairing_code"]
+            self.update_remote_connection_info()
             self.remoteControlEnabled.blockSignals(True)
             self.remoteControlEnabled.setChecked(False)
             self.remoteControlEnabled.blockSignals(False)
@@ -845,6 +882,19 @@ class ControllerWindow(QWidget):
     def update_remote_status(self, message):
         if hasattr(self, "remoteStatus"):
             self.remoteStatus.setText(message)
+        if hasattr(self, "remoteReconnectButton"):
+            self.remoteReconnectButton.setEnabled(
+                message.startswith(("Disconnected", "Connection failed"))
+            )
+
+    def update_remote_connection_info(self):
+        if not hasattr(self, "remoteConnectionInfo") or not self.remoteServer:
+            return
+        addresses = ", ".join(f"{address}:{REMOTE_PORT}" for address in local_addresses())
+        self.remoteConnectionInfo.setText(
+            f"Host address: {addresses}\nPairing code: {self.remoteServer.pairing_code}\n"
+            "On the other laptop, open Settings and choose Connect to another Vista output. Use a trusted private network."
+        )
 
     def set_announcement_marquee_from_remote(self, enabled):
         self.announcementMarquee.setChecked(enabled)

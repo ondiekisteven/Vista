@@ -2,11 +2,10 @@
 
 import hmac
 import json
-import secrets
 import socket
 
-from PySide6.QtCore import QObject, QTimer, Signal, QUrl
-from PySide6.QtNetwork import QAbstractSocket, QHostAddress
+from PySide6.QtCore import QObject, QTimer, Signal, Qt, QUrl
+from PySide6.QtNetwork import QAbstractSocket, QHostAddress, QUdpSocket
 from PySide6.QtWebSockets import QWebSocket, QWebSocketServer
 from PySide6.QtWidgets import (
     QDialog,
@@ -14,11 +13,15 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QPushButton,
     QVBoxLayout,
 )
 
 
 REMOTE_PORT = 8765
+DISCOVERY_PORT = 8766
 
 
 def local_addresses():
@@ -48,11 +51,11 @@ def local_addresses():
 class RemoteControlServer(QObject):
     statusChanged = Signal(str)
 
-    def __init__(self, controller, output, parent=None):
+    def __init__(self, controller, output, pairing_code, parent=None):
         super().__init__(parent)
         self.controller = controller
         self.output = output
-        self.pairing_code = secrets.token_hex(6).upper()
+        self.pairing_code = pairing_code
         self.remote_presentation_active = False
         self.clients = set()
         self.authorized_clients = set()
@@ -63,6 +66,10 @@ class RemoteControlServer(QObject):
             self,
         )
         self.server.newConnection.connect(self.accept_connection)
+        self.discovery_socket = QUdpSocket(self)
+        self.advert_timer = QTimer(self)
+        self.advert_timer.setInterval(1500)
+        self.advert_timer.timeout.connect(self.advertise)
 
     def start(self):
         if self.server.isListening():
@@ -72,9 +79,12 @@ class RemoteControlServer(QObject):
             self.statusChanged.emit(f"Could not start remote control: {self.server.errorString()}")
             return False
         self.statusChanged.emit(f"Listening on port {REMOTE_PORT}")
+        self.advertise()
+        self.advert_timer.start()
         return True
 
     def stop(self):
+        self.advert_timer.stop()
         if self.server.isListening():
             self.server.close()
         for client in list(self.clients):
@@ -82,6 +92,17 @@ class RemoteControlServer(QObject):
         self.clients.clear()
         self.authorized_clients.clear()
         self.statusChanged.emit("Remote control is off")
+
+    def advertise(self):
+        if not self.server.isListening():
+            return
+        payload = json.dumps({
+            "service": "vista-output",
+            "name": socket.gethostname(),
+            "port": REMOTE_PORT,
+        }).encode("utf-8")
+        broadcast = QHostAddress(QHostAddress.SpecialAddress.Broadcast)
+        self.discovery_socket.writeDatagram(payload, broadcast, DISCOVERY_PORT)
 
     def close(self):
         self.stop()
@@ -113,6 +134,7 @@ class RemoteControlServer(QObject):
             self.statusChanged.emit("Listening for a remote controller")
 
     def handle_message(self, client, raw_message):
+        print(f"[***] Received message from {client.peerAddress().toString()}: {raw_message}")
         try:
             message = json.loads(raw_message)
         except (TypeError, json.JSONDecodeError):
@@ -184,6 +206,7 @@ class RemoteControlServer(QObject):
 
 class RemoteControlClient(QObject):
     authenticated = Signal()
+    connecting = Signal()
     sessionReceived = Signal(object)
     failed = Signal(str)
     disconnected = Signal()
@@ -202,14 +225,25 @@ class RemoteControlClient(QObject):
         self.authenticated_state = False
         self.failure_reported = False
         self.session = None
+        self.host = ""
+        self.port = REMOTE_PORT
 
     def connect_to(self, host, code):
         host = host.strip()
         if host.startswith("ws://") or host.startswith("wss://"):
-            address = host.rstrip("/")
+            url = QUrl(host.rstrip("/"))
+            self.host = url.host()
+            self.port = url.port(REMOTE_PORT)
+            if url.port(-1) < 0:
+                url.setPort(self.port)
+            address = url.toString()
         elif host.count(":") == 1 and host.rsplit(":", 1)[1].isdigit():
-            address = f"ws://{host}"
+            self.host, port = host.rsplit(":", 1)
+            self.port = int(port)
+            address = f"ws://{self.host}:{self.port}"
         else:
+            self.host = host
+            self.port = REMOTE_PORT
             address = f"ws://{host}:{REMOTE_PORT}"
         self.code = code.strip().upper()
         self.authenticated_state = False
@@ -217,6 +251,13 @@ class RemoteControlClient(QObject):
         self.session = None
         self.socket.open(QUrl(address))
         self.timeout.start(10000)
+        self.connecting.emit()
+
+    def reconnect(self):
+        if not self.host or not self.code:
+            return False
+        self.connect_to(f"{self.host}:{self.port}", self.code)
+        return True
 
     def send_authentication(self):
         self.socket.sendTextMessage(json.dumps({"type": "authenticate", "code": self.code}))
@@ -301,12 +342,22 @@ class RemoteConnectionDialog(QDialog):
         form = QFormLayout()
         self.hostInput = QLineEdit()
         self.hostInput.setPlaceholderText("For example: 192.168.1.20")
-        form.addRow("Host address", self.hostInput)
+        host_row = QVBoxLayout()
+        host_row.addWidget(self.hostInput)
+        self.scanButton = QPushButton("Find outputs on this network")
+        self.scanButton.clicked.connect(self.scan_for_outputs)
+        host_row.addWidget(self.scanButton)
+        form.addRow("Host address", host_row)
         self.codeInput = QLineEdit()
         self.codeInput.setPlaceholderText("12-character code shown on the host")
         self.codeInput.setMaxLength(12)
         form.addRow("Pairing code", self.codeInput)
         layout.addLayout(form)
+
+        self.discoveredList = QListWidget()
+        self.discoveredList.setMaximumHeight(110)
+        self.discoveredList.itemClicked.connect(self.select_discovered_output)
+        layout.addWidget(self.discoveredList)
 
         self.statusLabel = QLabel("Both laptops must be on the same local network.")
         self.statusLabel.setWordWrap(True)
@@ -320,6 +371,11 @@ class RemoteConnectionDialog(QDialog):
 
         self.client.authenticated.connect(self.accept)
         self.client.failed.connect(self.show_error)
+        self.discovery = RemoteDiscovery(self)
+        self.discovery.deviceFound.connect(self.add_discovered_output)
+        self.discovery.scanStarted.connect(self.scan_started)
+        self.discovery.scanFinished.connect(self.scan_finished)
+        self.discovery.scanFailed.connect(self.scan_failed)
 
     def try_connect(self):
         host = self.hostInput.text().strip()
@@ -334,4 +390,92 @@ class RemoteConnectionDialog(QDialog):
     def show_error(self, message):
         self.statusLabel.setText(message)
         self.connectButton.setEnabled(True)
+
+    def scan_for_outputs(self):
+        self.discoveredList.clear()
+        self.scanButton.setEnabled(False)
+        self.discovery.scan()
+
+    def scan_started(self):
+        self.statusLabel.setText("Looking for Vista outputs on the local network...")
+
+    def scan_finished(self):
+        self.scanButton.setEnabled(True)
+        if self.discoveredList.count() == 0:
+            self.statusLabel.setText("No Vista outputs found. You can enter the host address manually.")
+        else:
+            self.statusLabel.setText("Select an output, enter its pairing code, then connect.")
+
+    def add_discovered_output(self, host, name, port):
+        label = f"{name} - {host}:{port}"
+        for row in range(self.discoveredList.count()):
+            if self.discoveredList.item(row).data(Qt.UserRole) == f"{host}:{port}":
+                return
+        item = QListWidgetItem(label)
+        item.setData(Qt.UserRole, f"{host}:{port}")
+        self.discoveredList.addItem(item)
+
+    def select_discovered_output(self, item):
+        self.hostInput.setText(item.data(Qt.UserRole))
+        self.statusLabel.setText("Enter the pairing code shown in the selected output's Settings.")
+
+    def scan_failed(self, message):
+        self.scanButton.setEnabled(True)
+        self.show_error(message)
+
+    def closeEvent(self, event):
+        self.discovery.stop()
+        super().closeEvent(event)
+
+
+class RemoteDiscovery(QObject):
+    deviceFound = Signal(str, str, int)
+    scanStarted = Signal()
+    scanFinished = Signal()
+    scanFailed = Signal(str)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.socket = QUdpSocket(self)
+        self.socket.readyRead.connect(self.read_datagrams)
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(self.finish_scan)
+
+    def scan(self):
+        self.stop()
+        share_flags = (
+            QAbstractSocket.BindFlag.ShareAddress
+            | QAbstractSocket.BindFlag.ReuseAddressHint
+        )
+        address = QHostAddress(QHostAddress.SpecialAddress.AnyIPv4)
+        if not self.socket.bind(address, DISCOVERY_PORT, share_flags):
+            self.scanFailed.emit(f"Could not listen for network discovery: {self.socket.errorString()}")
+            return
+        self.scanStarted.emit()
+        self.timer.start(5000)
+
+    def read_datagrams(self):
+        while self.socket.hasPendingDatagrams():
+            raw, sender, _sender_port = self.socket.readDatagram(self.socket.pendingDatagramSize())
+            try:
+                message = json.loads(bytes(raw).decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                continue
+            if not isinstance(message, dict) or message.get("service") != "vista-output":
+                continue
+            try:
+                port = int(message.get("port", REMOTE_PORT))
+            except (TypeError, ValueError):
+                continue
+            self.deviceFound.emit(sender.toString(), str(message.get("name", "Vista")), port)
+
+    def finish_scan(self):
+        self.stop()
+        self.scanFinished.emit()
+
+    def stop(self):
+        self.timer.stop()
+        if self.socket.state() == QAbstractSocket.SocketState.BoundState:
+            self.socket.close()
 

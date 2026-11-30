@@ -1,5 +1,7 @@
 import json
 import os
+import secrets
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 
@@ -9,6 +11,7 @@ DATA_DIR = Path(os.getenv("LOCALAPPDATA", Path.home())) / APP_NAME
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 SETTINGS_FILE = DATA_DIR / "settings.json"
+REMOTE_PAIRING_GRACE = timedelta(hours=3)
 
 DEFAULT_SETTINGS = {
     "output_width": 1500,
@@ -19,6 +22,8 @@ DEFAULT_SETTINGS = {
     "background_color": "#000000",
     "announcement_marquee": False,
     "remote_control_enabled": False,
+    "remote_pairing_code": "",
+    "remote_inactive_since": None,
 }
 
 
@@ -47,6 +52,45 @@ def save_settings(settings):
     return normalized
 
 
+def update_remote_pairing_state(settings, now=None):
+    """Keep the pairing code stable until remote listening has been off for 3 hours."""
+    normalized = normalize_settings(settings)
+    now = now or datetime.now(timezone.utc)
+    code = str(normalized["remote_pairing_code"]).upper()
+    if len(code) != 12 or any(character not in "0123456789ABCDEF" for character in code):
+        code = secrets.token_hex(6).upper()
+
+    inactive_since = parse_utc_timestamp(normalized["remote_inactive_since"])
+    if normalized["remote_control_enabled"]:
+        if inactive_since and now - inactive_since >= REMOTE_PAIRING_GRACE:
+            code = secrets.token_hex(6).upper()
+        inactive_since = None
+    elif inactive_since is None:
+        inactive_since = now
+    elif now - inactive_since >= REMOTE_PAIRING_GRACE:
+        code = secrets.token_hex(6).upper()
+        inactive_since = now
+
+    normalized["remote_pairing_code"] = code
+    normalized["remote_inactive_since"] = (
+        inactive_since.astimezone(timezone.utc).isoformat(timespec="seconds")
+        if inactive_since else None
+    )
+    return save_settings(normalized)
+
+
+def parse_utc_timestamp(value):
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
 def normalize_settings(settings):
     normalized = DEFAULT_SETTINGS.copy()
     normalized.update(settings)
@@ -62,6 +106,9 @@ def normalize_settings(settings):
     normalized["transparent_output"] = bool(normalized["transparent_output"])
     normalized["announcement_marquee"] = bool(normalized["announcement_marquee"])
     normalized["remote_control_enabled"] = bool(normalized["remote_control_enabled"])
+    normalized["remote_pairing_code"] = str(normalized["remote_pairing_code"])
+    inactive_since = normalized["remote_inactive_since"]
+    normalized["remote_inactive_since"] = inactive_since if isinstance(inactive_since, str) else None
 
     color = str(normalized["background_color"])
     if not color.startswith("#") or len(color) not in (4, 7, 9):
