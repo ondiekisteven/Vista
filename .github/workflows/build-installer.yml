@@ -1,4 +1,4 @@
-name: Build Windows Installer
+name: Build Installers
 
 on:
   push:
@@ -40,15 +40,9 @@ jobs:
       - name: Upload Build Artifact (for testing manual runs)
         uses: actions/upload-artifact@v4
         with:
-          name: linux-application
+          name: Vista-linux-x86_64
           path: Vista-linux-x86_64.tar.gz
           if-no-files-found: error
-
-      - name: Publish to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: Vista-linux-x86_64.tar.gz
 
   build-installer:
     runs-on: windows-latest
@@ -86,8 +80,48 @@ jobs:
           path: installer/*.exe
           if-no-files-found: error
 
-      - name: Publish to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
+
+  publish-release:
+    runs-on: ubuntu-latest
+    needs:
+      - build-linux
+      - build-installer
+    if: startsWith(github.ref, 'refs/tags/')
+
+    steps:
+      - name: Checkout repository with tags and history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Generate release notes
+        run: >-
+          python scripts/generate_changelog.py
+          --version "${GITHUB_REF_NAME#v}"
+          --to "$GITHUB_REF_NAME"
+          --output release-notes.md
+
+      - name: Download Linux package
+        uses: actions/download-artifact@v4
+        with:
+          name: Vista-linux-x86_64
+          path: release-assets/linux
+
+      - name: Download Windows installer
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: release-assets/windows
+
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: installer/*.exe
+          body_path: release-notes.md
+          files: |
+            release-assets/linux/Vista-linux-x86_64.tar.gz
+            release-assets/windows/*.exe
