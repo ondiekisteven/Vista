@@ -17,6 +17,7 @@ DEFAULT_SETTINGS = {
     "max_font_size": 120,
     "transparent_output": True,
     "background_color": "#000000",
+    "announcement_marquee": False,
 }
 
 
@@ -58,6 +59,7 @@ def normalize_settings(settings):
         normalized["max_font_size"] = normalized["min_font_size"]
 
     normalized["transparent_output"] = bool(normalized["transparent_output"])
+    normalized["announcement_marquee"] = bool(normalized["announcement_marquee"])
 
     color = str(normalized["background_color"])
     if not color.startswith("#") or len(color) not in (4, 7, 9):

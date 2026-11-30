@@ -12,7 +12,7 @@ from PySide6.QtGui import (
     QTextOption,
     QFontMetrics
 )
-from PySide6.QtCore import Qt, QRectF
+from PySide6.QtCore import Qt, QRectF, QTimer
 from bs4 import BeautifulSoup
 import re
 
@@ -125,9 +125,28 @@ class PresentationRenderer(QWidget):
         self.shadow_enabled = True
         self.shadow_offset = (4, 4)
         self.shadow_color = QColor(0, 0, 0, 150)
+        self.marquee_enabled = False
+        self.marquee_offset = 0
+        self.marquee_timer = QTimer(self)
+        self.marquee_timer.setInterval(30)
+        self.marquee_timer.timeout.connect(self.advance_marquee)
 
     def set_text(self, text):
         self.text = text
+        self.marquee_offset = 0
+        self.update()
+
+    def set_marquee(self, enabled):
+        self.marquee_enabled = bool(enabled)
+        self.marquee_offset = 0
+        if self.marquee_enabled and self.text.strip():
+            self.marquee_timer.start()
+        else:
+            self.marquee_timer.stop()
+        self.update()
+
+    def advance_marquee(self):
+        self.marquee_offset += 2
         self.update()
 
     def resizeEvent(self, event):
@@ -145,6 +164,31 @@ class PresentationRenderer(QWidget):
         font = self.find_best_font()
 
         painter.setFont(font)
+
+        if self.marquee_enabled:
+            metrics = QFontMetrics(font)
+            marquee_text = " ".join(self.text.splitlines())
+            text_width = metrics.horizontalAdvance(marquee_text)
+            if text_width <= 0:
+                return
+            gap = max(100, self.width() // 3)
+            cycle = text_width + gap
+            self.marquee_offset %= cycle
+            baseline = self.rect().center().y() + metrics.ascent() // 2
+            x = self.width() - self.marquee_offset
+            while x < self.width():
+                path = QPainterPath()
+                path.addText(x, baseline, font, marquee_text)
+                if self.shadow_enabled:
+                    shadow = QPainterPath()
+                    shadow.addText(x + self.shadow_offset[0], baseline + self.shadow_offset[1], font, marquee_text)
+                    painter.fillPath(shadow, self.shadow_color)
+                pen = QPen(self.outline_color)
+                pen.setWidth(self.outline_width)
+                painter.strokePath(path, pen)
+                painter.fillPath(path, self.text_color)
+                x += cycle
+            return
 
         rect = self.rect().adjusted(
             self.margin,

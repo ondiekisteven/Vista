@@ -19,6 +19,8 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QSplitter,
     QMessageBox,
+    QTextEdit,
+    QStyle,
 )
 
 from app_settings import APP_NAME, DATA_DIR, load_settings, save_settings
@@ -85,6 +87,7 @@ QLabel#MutedText {
 }
 
 QLineEdit,
+QTextEdit,
 QSpinBox {
     background: #10141b;
     color: #f7f9fc;
@@ -95,6 +98,7 @@ QSpinBox {
 }
 
 QLineEdit:focus,
+QTextEdit:focus,
 QSpinBox:focus {
     border-color: #4f8cff;
 }
@@ -141,6 +145,28 @@ QPushButton {
 
 QPushButton:hover {
     background: #3f7df1;
+}
+
+QPushButton#PrimaryActionButton {
+    background: #16804a;
+    padding: 11px 18px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+QPushButton#PrimaryActionButton:hover {
+    background: #1b9657;
+}
+
+QPushButton#SecondaryActionButton {
+    background: #29313d;
+    color: #cbd3de;
+    border: 1px solid #3a4554;
+}
+
+QPushButton#SecondaryActionButton:hover {
+    background: #343e4c;
+    color: #ffffff;
 }
 
 QPushButton:disabled {
@@ -197,6 +223,7 @@ class ControllerWindow(QWidget):
         self.setStyleSheet(CONTROLLER_STYLE)
 
         self.announcementMode = False
+        self.announcements = []
         self.currentSlideOnOutputIndex = None
         self.update_check_thread = None
         self.update_check_worker = None
@@ -217,17 +244,19 @@ class ControllerWindow(QWidget):
         root.setContentsMargins(18, 18, 18, 18)
         root.setSpacing(0)
 
+        splitter = QSplitter(Qt.Horizontal)
+        root.addWidget(splitter)
+
         tabs = QTabWidget()
         tabs.setDocumentMode(True)
-        root.addWidget(tabs)
-
-        splitter = QSplitter(Qt.Horizontal)
 
         ###########################################################
         # LEFT SIDE (Song Library)
         ###########################################################
 
-        left = self.build_song_left_pane()
+        tabs.addTab(self.build_song_left_pane(), "Songs")
+        tabs.addTab(self.build_announcements_page(), "Announcements")
+        tabs.addTab(self.build_settings_page(), "Settings")
         ###########################################################
         # RIGHT SIDE (Slides)
         ###########################################################
@@ -262,27 +291,20 @@ class ControllerWindow(QWidget):
 
         ###########################################################
 
-        splitter.addWidget(left)
+        splitter.addWidget(tabs)
         splitter.addWidget(right)
 
         splitter.setStretchFactor(0, 1)
         splitter.setStretchFactor(1, 2)
 
-        tabs.addTab(splitter, "Songs")
-        tabs.addTab(self.build_announcements_page(), "Announcements")
-        tabs.addTab(self.build_settings_page(), "Settings")
 
     def build_song_left_pane(self):
-        
-        announcements = self.build_announcements_pane()
         
         left = QWidget()
         left.setObjectName("Panel")
         leftLayout = QVBoxLayout(left)
         leftLayout.setContentsMargins(18, 18, 18, 18)
         leftLayout.setSpacing(12)
-
-        leftLayout.addWidget(announcements)
 
         title = QLabel("Songs")
         title.setObjectName("SectionTitle")
@@ -313,70 +335,46 @@ class ControllerWindow(QWidget):
 
         return left
 
-    def build_announcements_pane(self):
-        
-        left = QWidget()
-        left.setObjectName("AnnouncementsPanel")
-        leftLayout = QVBoxLayout(left)
-        leftLayout.setSpacing(12)
+    def build_announcements_page(self):
+        page = QWidget()
+        panelLayout = QVBoxLayout(page)
+        panelLayout.setContentsMargins(18, 18, 18, 18)
+        panelLayout.setSpacing(12)
 
         title = QLabel("Announcements")
         title.setObjectName("SectionTitle")
+        panelLayout.addWidget(title)
+        panelLayout.addWidget(QLabel("Save messages for quick access during a service."))
 
-        leftHeader = QHBoxLayout()
-        leftHeader.addWidget(title)
+        self.announcementInput = QTextEdit()
+        self.announcementInput.setPlaceholderText("Write an announcement")
+        self.announcementInput.setMaximumHeight(110)
+        panelLayout.addWidget(self.announcementInput)
 
-        leftLayout.addLayout(leftHeader)
+        buttons = QHBoxLayout()
+        saveButton = QPushButton("Save")
+        saveButton.setObjectName("SecondaryActionButton")
+        saveButton.clicked.connect(self.save_announcement)
+        presentButton = QPushButton("Present")
+        presentButton.setObjectName("PrimaryActionButton")
+        presentButton.setIcon(presentButton.style().standardIcon(QStyle.SP_MediaPlay))
+        presentButton.setMinimumHeight(42)
+        presentButton.clicked.connect(self.present_announcement)
+        buttons.addWidget(saveButton)
+        buttons.addWidget(presentButton)
+        # Delete remains hidden for now; recent announcements are kept intact.
+        panelLayout.addLayout(buttons)
 
-        self.announcementInput = QLineEdit()
-        self.announcementInput.setPlaceholderText("Enter your announcement")
+        panelLayout.addWidget(QLabel("Recent announcements"))
+        self.announcementList = QListWidget()
+        self.announcementList.currentRowChanged.connect(self.announcement_selected)
+        panelLayout.addWidget(self.announcementList, 1)
 
-
-        # buttons layout
-        buttonsLayout = QHBoxLayout(left)
-        submitButton = QPushButton("Set Announcement")
-        submitButton.clicked.connect(self.handle_new_announcement)
-
-        addAnnouncementButton = QPushButton("Add Announcement")
-        addAnnouncementButton.clicked.connect(self.handle_add_announcement)
-
-        buttonsLayout.addWidget(submitButton)
-        buttonsLayout.addWidget(addAnnouncementButton)
-
-        leftLayout.addWidget(self.announcementInput)
-        # leftLayout.addLayout(buttonsLayout)
-
-
-        return left
-
-
-    def build_announcements_page(self):
-        page = QWidget()
-
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-
-        panel = QWidget()
-        panel.setObjectName("AnnouncementsPanel")
-        panelLayout = QVBoxLayout(panel)
-        panelLayout.setContentsMargins(22, 22, 22, 22)
-        panelLayout.setSpacing(18)
-
-        #title
-        title = QLabel("Announcements")
-        title.setObjectName("AnnouncementsTitle")
-
-        description = QLabel("Add an announcement to the main output window")
-
-        headerLayout = QVBoxLayout()
-        headerLayout.addWidget(title)
-        headerLayout.addWidget(description)
-
-        panelLayout.addLayout(headerLayout)
-
-        layout.addWidget(panel)
-
+        self.announcementMarquee = QCheckBox("Enable marquee for announcements")
+        self.announcementMarquee.setChecked(self.settings["announcement_marquee"])
+        self.announcementMarquee.toggled.connect(self.announcement_marquee_changed)
+        panelLayout.addWidget(self.announcementMarquee)
+        self.load_announcements()
         return page
 
     def build_settings_page(self):
@@ -576,34 +574,65 @@ class ControllerWindow(QWidget):
     # Announcement
     ####################################################################
 
-    def handle_new_announcement(self):
+    def load_announcements(self):
+        path = DATA_DIR / "announcements.json"
+        try:
+            with open(path, "r", encoding="utf8") as file:
+                data = json.load(file)
+            if isinstance(data, list):
+                self.announcements = [item.strip() for item in data if isinstance(item, str) and item.strip()]
+        except (OSError, json.JSONDecodeError):
+            self.announcements = []
 
-        text = self.announcementInput.text()
+        self.announcementList.blockSignals(True)
+        self.announcementList.clear()
+        for message in self.announcements:
+            self.announcementList.addItem(message.replace("\n", " "))
+        self.announcementList.blockSignals(False)
 
-        self.current_slides.clear()
-        self.slideList.clear()
-        self.songTitle.setText("")
+    def persist_announcements(self):
+        with open(DATA_DIR / "announcements.json", "w", encoding="utf8") as file:
+            json.dump(self.announcements, file, ensure_ascii=False, indent=2)
 
-        self.current_slides.append(text)
+    def save_announcement(self):
+        message = self.announcementInput.toPlainText().strip()
+        if not message:
+            return
+        if message in self.announcements:
+            self.announcements.remove(message)
+        self.announcements.insert(0, message)
+        self.persist_announcements()
+        self.load_announcements()
+        self.announcementList.setCurrentRow(0)
+
+    def announcement_selected(self, row):
+        if row < 0 or row >= len(self.announcements):
+            return
+        message = self.announcements[row]
+        self.announcementInput.setPlainText(message)
+
+    def present_announcement(self):
+        message = self.announcementInput.toPlainText().strip()
+        if not message:
+            return
+        self.current_slides = [message]
+        self.songTitle.setText("Announcement")
+        self.announcementMode = True
         self.populate_slide_list()
 
-        self.announcementMode = True
+    def delete_announcement(self):
+        row = self.announcementList.currentRow()
+        if row < 0 or row >= len(self.announcements):
+            return
+        del self.announcements[row]
+        self.persist_announcements()
+        self.load_announcements()
 
-
-    def handle_add_announcement(self):
-
-        text = self.announcementInput.text()
-
-        self.songTitle.setText("")
-
-        if self.announcementMode:
-            currentSlideText = self.current_slides[self.currentSlideOnOutputIndex]
-            currentSlideText += f"\n{text}"
-            self.current_slides[self.currentSlideOnOutputIndex] = currentSlideText
-            self.populate_slide_list()
-            self.announcementMode = True
-        else:
-            self.handle_new_announcement()
+    def announcement_marquee_changed(self, enabled):
+        self.settings["announcement_marquee"] = enabled
+        self.settings = save_settings(self.settings)
+        if self.announcementMode and self.currentSlideOnOutputIndex is not None:
+            self.output.set_marquee(enabled)
 
 
     ####################################################################
@@ -618,6 +647,7 @@ class ControllerWindow(QWidget):
         song = self.filtered_songs[row]
 
         self.songTitle.setText(song["title"])
+        self.announcementMode = False
 
         self.current_slides = [
             slide.strip()
@@ -627,7 +657,6 @@ class ControllerWindow(QWidget):
         self.current_slides.insert(0, song["title"])
 
         self.populate_slide_list()
-        self.announcementMode = False
 
     def populate_slide_list(self):
 
@@ -670,7 +699,10 @@ class ControllerWindow(QWidget):
         self.currentSlideOnOutputIndex = row
         # print(f"SLIDE: {slide}, type: {type(slide)}")
 
-        self.output.update_text(slide)
+        self.output.update_text(
+            slide,
+            marquee=self.announcementMode and self.settings["announcement_marquee"],
+        )
 
     ####################################################################
     # Settings
