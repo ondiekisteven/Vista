@@ -18,6 +18,7 @@ DEFAULT_SETTINGS = {
     "transparent_output": True,
     "background_color": "#000000",
     "announcement_marquee": False,
+    "remote_control_enabled": False,
 }
 
 
@@ -60,6 +61,7 @@ def normalize_settings(settings):
 
     normalized["transparent_output"] = bool(normalized["transparent_output"])
     normalized["announcement_marquee"] = bool(normalized["announcement_marquee"])
+    normalized["remote_control_enabled"] = bool(normalized["remote_control_enabled"])
 
     color = str(normalized["background_color"])
     if not color.startswith("#") or len(color) not in (4, 7, 9):

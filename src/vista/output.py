@@ -65,7 +65,7 @@ class OutputWindow(QWidget):
             QColor(self.settings["background_color"])
         )
 
-    def update_text(self, text, marquee=False):
+    def update_text(self, text, marquee=False, announcement=False):
         self.label.set_text(text)
         self.label.set_marquee(marquee)
 
