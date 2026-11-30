@@ -21,6 +21,8 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QTextEdit,
     QStyle,
+    QFrame,
+    QScrollArea,
 )
 
 from .app_settings import (
@@ -80,6 +82,27 @@ QWidget#SettingsPanel {
     background: #171b22;
     border: 1px solid #262d38;
     border-radius: 8px;
+}
+
+QFrame#SettingsCard {
+    background: #171b22;
+    border: 1px solid #262d38;
+    border-radius: 8px;
+}
+
+QLabel#SettingsGroupTitle {
+    color: #8f9aaa;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+QScrollArea#SettingsScrollArea {
+    border: 0;
+    background: transparent;
+}
+
+QScrollArea#SettingsScrollArea QWidget#SettingsContent {
+    background: transparent;
 }
 
 QLabel#SectionTitle {
@@ -430,38 +453,35 @@ class ControllerWindow(QWidget):
         return page
 
     def build_settings_page(self):
-
         page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
+        page_layout = QVBoxLayout(page)
+        page_layout.setContentsMargins(0, 0, 0, 0)
 
-        panel = QWidget()
-        panel.setObjectName("SettingsPanel")
-        panelLayout = QVBoxLayout(panel)
-        panelLayout.setContentsMargins(22, 22, 22, 22)
-        panelLayout.setSpacing(18)
+        scroll_area = QScrollArea()
+        scroll_area.setObjectName("SettingsScrollArea")
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        content = QWidget()
+        content.setObjectName("SettingsContent")
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(12)
 
-        title = QLabel("Output Settings")
+        title = QLabel("Settings")
         title.setObjectName("SectionTitle")
-        panelLayout.addWidget(title)
+        layout.addWidget(title)
+        subtitle = QLabel("Configure the output and remote connection.")
+        subtitle.setObjectName("MutedText")
+        layout.addWidget(subtitle)
 
-        update_title = QLabel(f"Vista {APP_VERSION}")
-        update_title.setObjectName("MutedText")
-        panelLayout.addWidget(update_title)
-        self.updateStatus = QLabel("Updates are checked when Vista starts.")
-        self.updateStatus.setObjectName("MutedText")
-        panelLayout.addWidget(self.updateStatus)
-        self.checkUpdatesButton = QPushButton("Check for updates")
-        self.checkUpdatesButton.clicked.connect(self.check_for_updates)
-        panelLayout.addWidget(self.checkUpdatesButton)
+        output_card, output_layout = self.create_settings_card("OUTPUT")
 
         form = QFormLayout()
         form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
-        form.setLabelAlignment(Qt.AlignRight)
+        form.setLabelAlignment(Qt.AlignLeft)
         form.setFormAlignment(Qt.AlignTop)
-        form.setHorizontalSpacing(18)
-        form.setVerticalSpacing(14)
+        form.setHorizontalSpacing(10)
+        form.setVerticalSpacing(8)
 
         self.outputWidth = QSpinBox()
         self.outputWidth.setRange(200, 10000)
@@ -497,34 +517,6 @@ class ControllerWindow(QWidget):
         self.transparentOutput.toggled.connect(self.update_background_controls)
         form.addRow("Background mode", self.transparentOutput)
 
-        self.remoteControlEnabled = QCheckBox("Allow a controller on the local network")
-        self.remoteControlEnabled.setChecked(self.settings["remote_control_enabled"])
-        self.remoteControlEnabled.toggled.connect(self.set_remote_control_enabled)
-        form.addRow("Remote control", self.remoteControlEnabled)
-        self.remotePersistentInfo = QLabel(
-            "Vista remembers this setting and starts listening automatically when enabled. "
-            "The pairing code survives restarts and changes after remote listening has been off for 3 hours."
-        )
-        self.remotePersistentInfo.setObjectName("MutedText")
-        self.remotePersistentInfo.setWordWrap(True)
-        form.addRow("", self.remotePersistentInfo)
-
-        self.remoteStatus = QLabel("Remote control is off")
-        self.remoteStatus.setObjectName("MutedText")
-        self.remoteStatus.setWordWrap(True)
-
-        remote_code = self.remoteServer.pairing_code
-        addresses = ", ".join(f"{address}:{REMOTE_PORT}" for address in local_addresses())
-        self.remoteConnectionInfo = QLabel(
-            f"Host address: {addresses}\nPairing code: {remote_code}\n"
-            "On the other laptop, open Settings and choose Connect to another Vista output. Use a trusted private network."
-        )
-        self.remoteConnectionInfo.setWordWrap(True)
-        self.remoteConnectionInfo.setTextInteractionFlags(Qt.TextSelectableByMouse)
-
-        self.connectRemoteButton = QPushButton("Connect to another Vista output")
-        self.connectRemoteButton.clicked.connect(lambda: self.connectRemoteRequested.emit())
-
         colorRow = QHBoxLayout()
         self.backgroundColorButton = QPushButton("Choose color")
         self.backgroundColorButton.clicked.connect(self.choose_background_color)
@@ -537,18 +529,75 @@ class ControllerWindow(QWidget):
         colorRow.addStretch()
         form.addRow("Background color", colorRow)
 
-        panelLayout.addLayout(form)
-        panelLayout.addWidget(self.remoteStatus)
-        panelLayout.addWidget(self.remoteConnectionInfo)
-        panelLayout.addWidget(self.connectRemoteButton)
-        panelLayout.addStretch()
+        output_layout.addLayout(form)
+        layout.addWidget(output_card)
 
-        layout.addWidget(panel)
+        remote_card, remote_layout = self.create_settings_card("REMOTE ACCESS")
+        self.remoteControlEnabled = QCheckBox("Listen for remote controllers")
+        self.remoteControlEnabled.setChecked(self.settings["remote_control_enabled"])
+        self.remoteControlEnabled.toggled.connect(self.set_remote_control_enabled)
+        remote_layout.addWidget(self.remoteControlEnabled)
+
+        self.remotePersistentInfo = QLabel(
+            "Vista remembers this setting. The pairing code survives restarts and changes after listening has been off for 3 hours."
+        )
+        self.remotePersistentInfo.setObjectName("MutedText")
+        self.remotePersistentInfo.setWordWrap(True)
+        remote_layout.addWidget(self.remotePersistentInfo)
+
+        self.remoteStatus = QLabel("Remote control is off")
+        self.remoteStatus.setObjectName("MutedText")
+        self.remoteStatus.setWordWrap(True)
+        remote_layout.addWidget(self.remoteStatus)
+
+        remote_code = self.remoteServer.pairing_code
+        addresses = ", ".join(f"{address}:{REMOTE_PORT}" for address in local_addresses())
+        self.remoteConnectionInfo = QLabel(
+            f"Host: {addresses}\nPairing code: {remote_code}"
+        )
+        self.remoteConnectionInfo.setWordWrap(True)
+        self.remoteConnectionInfo.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        remote_layout.addWidget(self.remoteConnectionInfo)
+
+        self.connectRemoteButton = QPushButton("Connect to another Vista output")
+        self.connectRemoteButton.setObjectName("SecondaryActionButton")
+        self.connectRemoteButton.clicked.connect(lambda: self.connectRemoteRequested.emit())
+        remote_layout.addWidget(self.connectRemoteButton)
+        layout.addWidget(remote_card)
+
+        updates_card, updates_layout = self.create_settings_card("VISTA")
+        update_title = QLabel(f"Vista {APP_VERSION}")
+        update_title.setObjectName("MutedText")
+        updates_layout.addWidget(update_title)
+        self.updateStatus = QLabel("Updates are checked when Vista starts.")
+        self.updateStatus.setObjectName("MutedText")
+        self.updateStatus.setWordWrap(True)
+        updates_layout.addWidget(self.updateStatus)
+        self.checkUpdatesButton = QPushButton("Check for updates")
+        self.checkUpdatesButton.setObjectName("SecondaryActionButton")
+        self.checkUpdatesButton.clicked.connect(self.check_for_updates)
+        updates_layout.addWidget(self.checkUpdatesButton)
+        layout.addWidget(updates_card)
+
         layout.addStretch()
+        scroll_area.setWidget(content)
+        page_layout.addWidget(scroll_area)
 
         self.update_background_controls()
 
         return page
+
+    @staticmethod
+    def create_settings_card(title):
+        card = QFrame()
+        card.setObjectName("SettingsCard")
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(14, 12, 14, 14)
+        layout.setSpacing(10)
+        heading = QLabel(title)
+        heading.setObjectName("SettingsGroupTitle")
+        layout.addWidget(heading)
+        return card, layout
 
     def check_for_updates(self, automatic=False):
         if self.update_check_thread and self.update_check_thread.isRunning():
@@ -892,8 +941,7 @@ class ControllerWindow(QWidget):
             return
         addresses = ", ".join(f"{address}:{REMOTE_PORT}" for address in local_addresses())
         self.remoteConnectionInfo.setText(
-            f"Host address: {addresses}\nPairing code: {self.remoteServer.pairing_code}\n"
-            "On the other laptop, open Settings and choose Connect to another Vista output. Use a trusted private network."
+            f"Host: {addresses}\nPairing code: {self.remoteServer.pairing_code}"
         )
 
     def set_announcement_marquee_from_remote(self, enabled):
