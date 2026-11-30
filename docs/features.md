@@ -16,6 +16,14 @@
 
 ---
 
+## Announcements
+
+- Save individual announcements for quick reuse
+- Select a recent announcement, edit it, and present it in the shared output window
+- Enable an optional scrolling marquee for announcement text
+
+---
+
 ## Output settings
 
 - Adjust output width and height

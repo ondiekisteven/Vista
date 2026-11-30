@@ -18,6 +18,12 @@ Once a song is selected, send it to the output window so the congregation can se
 
 ---
 
+## Present an announcement
+
+Open the **Announcements** tab on the left. Write a message and choose **Save** to add it to the recent list. Select a saved message to edit or reuse it, then choose **Present** to show it in the same output window used for songs. Turn on **Enable marquee for announcements** to scroll announcement text across the output.
+
+---
+
 ## Move through slides
 
 Use the following keys while the slide list has focus:

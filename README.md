@@ -7,11 +7,21 @@ This is all we wanted from Easyworship and didn't find. so here we are
 # Features: 
 - Nyimbo Za Kristo songs are built in by default. With possibility to add Hymns and other forms of lyrics
 - Offline-first approach. The app is offline, once installed can display the lyrics without needing an internet connection
+- Save and quickly reuse individual announcements, with an optional marquee display
+
+## Generate release notes
+
+After updating `app_version.py` for a release, generate Markdown notes from commits since the latest reachable Git tag:
+
+```bash
+python scripts/generate_changelog.py --output release-notes.md
+```
+
+To generate notes for an existing release tag, pass its version and tag, for example `--version 0.1.2 --to v0.1.2`. You can also set an explicit commit range with `--from` and `--to`.
 
 
 
 # Upcoming features
-- Space for displaying announcements (text that can be typed and displayed.)
 - Run the controller window on a different machine from the output window. This could enable multiple people collaborating to do different tasks in the media room setting instead of having one computer be used for switching stuff on OBS and still switching stuff on Vista (which can be demanding when worshipping)
 - Build an online store for lyrics for popular books like songbooks in local languages, Bibles and own composition songs
 
