@@ -2,8 +2,8 @@ from PySide6.QtWidgets import QWidget, QLabel, QVBoxLayout
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QIcon, QPainter
 
-from app_settings import load_settings
-from helpers import PresentationRenderer, resource_path
+from .app_settings import load_settings
+from .helpers import PresentationRenderer, resource_path
 
 
 class OutputWindow(QWidget):

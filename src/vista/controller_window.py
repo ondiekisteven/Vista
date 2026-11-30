@@ -23,10 +23,10 @@ from PySide6.QtWidgets import (
     QStyle,
 )
 
-from app_settings import APP_NAME, DATA_DIR, load_settings, save_settings
-from helpers import resource_path
-from app_version import APP_VERSION
-from update_checker import UpdateCheckWorker
+from .app_settings import APP_NAME, DATA_DIR, load_settings, save_settings
+from .helpers import resource_path
+from .app_version import APP_VERSION
+from .update_checker import UpdateCheckWorker
 
 
 CONTROLLER_STYLE = """
@@ -530,7 +530,7 @@ class ControllerWindow(QWidget):
         # First run
         if not lyrics_file.exists():
             shutil.copy(
-                resource_path("lyrics.json"),
+                resource_path("data/lyrics.json"),
                 lyrics_file
             )
 

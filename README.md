@@ -1,5 +1,14 @@
 # Vista
 
+## Project layout
+
+- `src/vista/` contains the application package, bundled song data, and assets.
+- `src/run.py` is the local and PyInstaller entry point.
+- `scripts/` contains release and developer utilities.
+- `docs/` contains the user documentation.
+
+To run from a checkout, install dependencies with `python -m pip install -r requirements.txt`, then launch `python src/run.py`.
+
 An application created to replace easyworship in our church, since EasyWorship wasn't providing the features we mainly needed. 
 ### The main feature provided here is the output window supporting no background color, so it's easy to display contents on OBS without blocking anything below it.
 This is all we wanted from Easyworship and didn't find. so here we are
@@ -11,7 +20,7 @@ This is all we wanted from Easyworship and didn't find. so here we are
 
 ## Generate release notes
 
-After updating `app_version.py` for a release, generate Markdown notes from commits since the latest reachable Git tag:
+Generate Markdown notes from commits since the latest reachable Git tag:
 
 ```bash
 python scripts/generate_changelog.py --output release-notes.md

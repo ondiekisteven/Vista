@@ -17,12 +17,12 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-APP_VERSION_FILE = ROOT / "app_version.py"
+APP_VERSION_FILE = ROOT / "src" / "vista" / "app_version.py"
 DEFAULT_OUTPUT = ROOT / "CHANGELOG.md"
 
 SECTIONS = [
     ("Added", {"feat", "add", "new"}),
-    ("Changed", {"change", "refactor", "update", "improve", "style"}),
+    ("Changed", {"change", "chores", "refactor", "update", "improve", "style"}),
     ("Fixed", {"fix", "bugfix", "hotfix"}),
     ("Documentation", {"docs", "doc"}),
     ("Build and release", {"build", "ci", "release", "chore", "perf", "test"}),
@@ -73,7 +73,7 @@ def classify(subject: str) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", help="Release version (defaults to app_version.py)")
+    parser.add_argument("--version", help="Release version (defaults to src/vista/app_version.py)")
     parser.add_argument("--from", dest="start", help="Starting tag or commit (exclusive)")
     parser.add_argument("--to", dest="end", default="HEAD", help="Ending tag or commit (inclusive, defaults to HEAD)")
     parser.add_argument("--output", type=Path, help="Markdown output path (defaults to CHANGELOG.md)")
