@@ -2,8 +2,8 @@ from PySide6.QtWidgets import QWidget, QLabel, QVBoxLayout
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QIcon, QPainter
 
-from app_settings import load_settings
-from helpers import PresentationRenderer, resource_path
+from .app_settings import load_settings
+from .helpers import PresentationRenderer, resource_path
 
 
 class OutputWindow(QWidget):
@@ -65,7 +65,7 @@ class OutputWindow(QWidget):
             QColor(self.settings["background_color"])
         )
 
-    def update_text(self, text, marquee=False):
+    def update_text(self, text, marquee=False, announcement=False):
         self.label.set_text(text)
         self.label.set_marquee(marquee)
 

@@ -1,7 +1,7 @@
 import json
 import shutil
 
-from PySide6.QtCore import QThread, QTimer, Qt, QUrl
+from PySide6.QtCore import QThread, QTimer, Qt, QUrl, Signal
 from PySide6.QtGui import QColor, QCloseEvent, QDesktopServices, QFont, QIcon
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -21,12 +21,21 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QTextEdit,
     QStyle,
+    QFrame,
+    QScrollArea,
 )
 
-from app_settings import APP_NAME, DATA_DIR, load_settings, save_settings
-from helpers import resource_path
-from app_version import APP_VERSION
-from update_checker import UpdateCheckWorker
+from .app_settings import (
+    APP_NAME,
+    DATA_DIR,
+    load_settings,
+    save_settings,
+    update_remote_pairing_state,
+)
+from .helpers import resource_path
+from .app_version import APP_VERSION
+from .update_checker import UpdateCheckWorker
+from .remote_control import REMOTE_PORT, RemoteControlServer, local_addresses
 
 
 CONTROLLER_STYLE = """
@@ -73,6 +82,27 @@ QWidget#SettingsPanel {
     background: #171b22;
     border: 1px solid #262d38;
     border-radius: 8px;
+}
+
+QFrame#SettingsCard {
+    background: #171b22;
+    border: 1px solid #262d38;
+    border-radius: 8px;
+}
+
+QLabel#SettingsGroupTitle {
+    color: #8f9aaa;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+QScrollArea#SettingsScrollArea {
+    border: 0;
+    background: transparent;
+}
+
+QScrollArea#SettingsScrollArea QWidget#SettingsContent {
+    background: transparent;
 }
 
 QLabel#SectionTitle {
@@ -203,12 +233,17 @@ QSplitter::handle:horizontal {
 
 
 class ControllerWindow(QWidget):
+    connectRemoteRequested = Signal()
+    changeRemoteRequested = Signal()
 
-    def __init__(self, output):
+    def __init__(self, output, remote_mode=False):
         super().__init__()
 
         self.output = output
+        self.remote_mode = remote_mode
         self.settings = load_settings()
+        if not self.remote_mode:
+            self.settings = update_remote_pairing_state(self.settings)
 
         self.songs = []
         self.filtered_songs = []
@@ -228,11 +263,19 @@ class ControllerWindow(QWidget):
         self.update_check_thread = None
         self.update_check_worker = None
         self.update_check_automatic = False
+        self.remoteServer = None if remote_mode else RemoteControlServer(
+            self, output, self.settings["remote_pairing_code"], self
+        )
 
         self.build_ui()
 
         self.load_library()
-        QTimer.singleShot(1500, lambda: self.check_for_updates(automatic=True))
+        if self.remoteServer:
+            self.remoteServer.statusChanged.connect(self.update_remote_status)
+            if self.settings["remote_control_enabled"]:
+                self.set_remote_control_enabled(True)
+        if not self.remote_mode:
+            QTimer.singleShot(1500, lambda: self.check_for_updates(automatic=True))
 
     ####################################################################
     # UI
@@ -256,7 +299,8 @@ class ControllerWindow(QWidget):
 
         tabs.addTab(self.build_song_left_pane(), "Songs")
         tabs.addTab(self.build_announcements_page(), "Announcements")
-        tabs.addTab(self.build_settings_page(), "Settings")
+        settings_page = self.build_remote_status_page() if self.remote_mode else self.build_settings_page()
+        tabs.addTab(settings_page, "Connection" if self.remote_mode else "Settings")
         ###########################################################
         # RIGHT SIDE (Slides)
         ###########################################################
@@ -377,39 +421,67 @@ class ControllerWindow(QWidget):
         self.load_announcements()
         return page
 
-    def build_settings_page(self):
-
+    def build_remote_status_page(self):
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-
-        panel = QWidget()
-        panel.setObjectName("SettingsPanel")
-        panelLayout = QVBoxLayout(panel)
-        panelLayout.setContentsMargins(22, 22, 22, 22)
-        panelLayout.setSpacing(18)
-
-        title = QLabel("Output Settings")
+        layout.setContentsMargins(18, 18, 18, 18)
+        layout.setSpacing(12)
+        title = QLabel("Remote controller")
         title.setObjectName("SectionTitle")
-        panelLayout.addWidget(title)
+        layout.addWidget(title)
+        layout.addWidget(QLabel("Presentation commands are sent to the connected output laptop."))
+        initially_connected = self.output.is_connected
+        self.remoteStatus = QLabel(
+            "Connected to output laptop" if initially_connected else "Disconnected from output laptop."
+        )
+        self.remoteStatus.setObjectName("MutedText")
+        self.remoteStatus.setWordWrap(True)
+        layout.addWidget(self.remoteStatus)
+        self.remoteReconnectButton = QPushButton("Reconnect")
+        self.remoteReconnectButton.clicked.connect(lambda: self.output.reconnect())
+        layout.addWidget(self.remoteReconnectButton)
+        self.changeRemoteButton = QPushButton("Find or connect to another output")
+        self.changeRemoteButton.setObjectName("SecondaryActionButton")
+        self.changeRemoteButton.clicked.connect(lambda: self.changeRemoteRequested.emit())
+        layout.addWidget(self.changeRemoteButton)
+        self.output.connecting.connect(lambda: self.update_remote_status("Connecting to output laptop..."))
+        self.output.authenticated.connect(lambda: self.update_remote_status("Connected to output laptop"))
+        self.output.failed.connect(lambda message: self.update_remote_status(f"Connection failed: {message}"))
+        self.output.disconnected.connect(lambda: self.update_remote_status("Disconnected from output laptop."))
+        self.remoteReconnectButton.setEnabled(not initially_connected)
+        layout.addStretch()
+        return page
 
-        update_title = QLabel(f"Vista {APP_VERSION}")
-        update_title.setObjectName("MutedText")
-        panelLayout.addWidget(update_title)
-        self.updateStatus = QLabel("Updates are checked when Vista starts.")
-        self.updateStatus.setObjectName("MutedText")
-        panelLayout.addWidget(self.updateStatus)
-        self.checkUpdatesButton = QPushButton("Check for updates")
-        self.checkUpdatesButton.clicked.connect(self.check_for_updates)
-        panelLayout.addWidget(self.checkUpdatesButton)
+    def build_settings_page(self):
+        page = QWidget()
+        page_layout = QVBoxLayout(page)
+        page_layout.setContentsMargins(0, 0, 0, 0)
+
+        scroll_area = QScrollArea()
+        scroll_area.setObjectName("SettingsScrollArea")
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        content = QWidget()
+        content.setObjectName("SettingsContent")
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(12)
+
+        title = QLabel("Settings")
+        title.setObjectName("SectionTitle")
+        layout.addWidget(title)
+        subtitle = QLabel("Configure the output and remote connection.")
+        subtitle.setObjectName("MutedText")
+        layout.addWidget(subtitle)
+
+        output_card, output_layout = self.create_settings_card("OUTPUT")
 
         form = QFormLayout()
         form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
-        form.setLabelAlignment(Qt.AlignRight)
+        form.setLabelAlignment(Qt.AlignLeft)
         form.setFormAlignment(Qt.AlignTop)
-        form.setHorizontalSpacing(18)
-        form.setVerticalSpacing(14)
+        form.setHorizontalSpacing(10)
+        form.setVerticalSpacing(8)
 
         self.outputWidth = QSpinBox()
         self.outputWidth.setRange(200, 10000)
@@ -457,15 +529,75 @@ class ControllerWindow(QWidget):
         colorRow.addStretch()
         form.addRow("Background color", colorRow)
 
-        panelLayout.addLayout(form)
-        panelLayout.addStretch()
+        output_layout.addLayout(form)
+        layout.addWidget(output_card)
 
-        layout.addWidget(panel)
+        remote_card, remote_layout = self.create_settings_card("REMOTE ACCESS")
+        self.remoteControlEnabled = QCheckBox("Listen for remote controllers")
+        self.remoteControlEnabled.setChecked(self.settings["remote_control_enabled"])
+        self.remoteControlEnabled.toggled.connect(self.set_remote_control_enabled)
+        remote_layout.addWidget(self.remoteControlEnabled)
+
+        self.remotePersistentInfo = QLabel(
+            "Vista remembers this setting. The pairing code survives restarts and changes after listening has been off for 3 hours."
+        )
+        self.remotePersistentInfo.setObjectName("MutedText")
+        self.remotePersistentInfo.setWordWrap(True)
+        remote_layout.addWidget(self.remotePersistentInfo)
+
+        self.remoteStatus = QLabel("Remote control is off")
+        self.remoteStatus.setObjectName("MutedText")
+        self.remoteStatus.setWordWrap(True)
+        remote_layout.addWidget(self.remoteStatus)
+
+        remote_code = self.remoteServer.pairing_code
+        addresses = ", ".join(f"{address}:{REMOTE_PORT}" for address in local_addresses())
+        self.remoteConnectionInfo = QLabel(
+            f"Host: {addresses}\nPairing code: {remote_code}"
+        )
+        self.remoteConnectionInfo.setWordWrap(True)
+        self.remoteConnectionInfo.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        remote_layout.addWidget(self.remoteConnectionInfo)
+
+        self.connectRemoteButton = QPushButton("Connect to another Vista output")
+        self.connectRemoteButton.setObjectName("SecondaryActionButton")
+        self.connectRemoteButton.clicked.connect(lambda: self.connectRemoteRequested.emit())
+        remote_layout.addWidget(self.connectRemoteButton)
+        layout.addWidget(remote_card)
+
+        updates_card, updates_layout = self.create_settings_card("VISTA")
+        update_title = QLabel(f"Vista {APP_VERSION}")
+        update_title.setObjectName("MutedText")
+        updates_layout.addWidget(update_title)
+        self.updateStatus = QLabel("Updates are checked when Vista starts.")
+        self.updateStatus.setObjectName("MutedText")
+        self.updateStatus.setWordWrap(True)
+        updates_layout.addWidget(self.updateStatus)
+        self.checkUpdatesButton = QPushButton("Check for updates")
+        self.checkUpdatesButton.setObjectName("SecondaryActionButton")
+        self.checkUpdatesButton.clicked.connect(self.check_for_updates)
+        updates_layout.addWidget(self.checkUpdatesButton)
+        layout.addWidget(updates_card)
+
         layout.addStretch()
+        scroll_area.setWidget(content)
+        page_layout.addWidget(scroll_area)
 
         self.update_background_controls()
 
         return page
+
+    @staticmethod
+    def create_settings_card(title):
+        card = QFrame()
+        card.setObjectName("SettingsCard")
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(14, 12, 14, 14)
+        layout.setSpacing(10)
+        heading = QLabel(title)
+        heading.setObjectName("SettingsGroupTitle")
+        layout.addWidget(heading)
+        return card, layout
 
     def check_for_updates(self, automatic=False):
         if self.update_check_thread and self.update_check_thread.isRunning():
@@ -525,12 +657,15 @@ class ControllerWindow(QWidget):
 
     def load_library(self):
 
+        if self.remote_mode:
+            return
+
         lyrics_file = DATA_DIR / "lyrics.json"
 
         # First run
         if not lyrics_file.exists():
             shutil.copy(
-                resource_path("lyrics.json"),
+                resource_path("data/lyrics.json"),
                 lyrics_file
             )
 
@@ -575,6 +710,10 @@ class ControllerWindow(QWidget):
     ####################################################################
 
     def load_announcements(self):
+        if self.remote_mode:
+            self.announcements = []
+            self.announcementList.clear()
+            return
         path = DATA_DIR / "announcements.json"
         try:
             with open(path, "r", encoding="utf8") as file:
@@ -594,9 +733,40 @@ class ControllerWindow(QWidget):
         with open(DATA_DIR / "announcements.json", "w", encoding="utf8") as file:
             json.dump(self.announcements, file, ensure_ascii=False, indent=2)
 
+    def save_remote_announcement(self, message):
+        if message in self.announcements:
+            self.announcements.remove(message)
+        self.announcements.insert(0, message)
+        self.persist_announcements()
+        self.load_announcements()
+        if self.remoteServer:
+            self.remoteServer.broadcast_session()
+
+    def apply_remote_session(self, session):
+        self.songs = session.get("songs", [])
+        self.filtered_songs = self.songs.copy()
+        self.populate_song_list()
+
+        self.announcements = session.get("announcements", [])
+        self.announcementList.blockSignals(True)
+        self.announcementList.clear()
+        for message in self.announcements:
+            self.announcementList.addItem(message.replace("\n", " "))
+        self.announcementList.blockSignals(False)
+
+        enabled = bool(session.get("announcement_marquee", False))
+        self.settings["announcement_marquee"] = enabled
+        self.announcementMarquee.blockSignals(True)
+        self.announcementMarquee.setChecked(enabled)
+        self.announcementMarquee.blockSignals(False)
+
     def save_announcement(self):
         message = self.announcementInput.toPlainText().strip()
         if not message:
+            return
+        if self.remote_mode:
+            if not self.output.save_announcement(message):
+                QMessageBox.warning(self, "Remote connection lost", "Reconnect to the output laptop before saving.")
             return
         if message in self.announcements:
             self.announcements.remove(message)
@@ -604,6 +774,8 @@ class ControllerWindow(QWidget):
         self.persist_announcements()
         self.load_announcements()
         self.announcementList.setCurrentRow(0)
+        if self.remoteServer:
+            self.remoteServer.broadcast_session()
 
     def announcement_selected(self, row):
         if row < 0 or row >= len(self.announcements):
@@ -629,10 +801,19 @@ class ControllerWindow(QWidget):
         self.load_announcements()
 
     def announcement_marquee_changed(self, enabled):
+        if self.remote_mode:
+            self.settings["announcement_marquee"] = enabled
+            if not self.output.set_announcement_marquee(enabled):
+                QMessageBox.warning(self, "Remote connection lost", "The marquee setting could not reach the output laptop.")
+            return
         self.settings["announcement_marquee"] = enabled
         self.settings = save_settings(self.settings)
-        if self.announcementMode and self.currentSlideOnOutputIndex is not None:
+        if (self.announcementMode and self.currentSlideOnOutputIndex is not None) or (
+            self.remoteServer and self.remoteServer.remote_presentation_active
+        ):
             self.output.set_marquee(enabled)
+        if self.remoteServer:
+            self.remoteServer.broadcast_session()
 
 
     ####################################################################
@@ -697,11 +878,14 @@ class ControllerWindow(QWidget):
 
         slide = self.current_slides[row]
         self.currentSlideOnOutputIndex = row
+        if self.remoteServer and not self.remote_mode:
+            self.remoteServer.remote_presentation_active = False
         # print(f"SLIDE: {slide}, type: {type(slide)}")
 
         self.output.update_text(
             slide,
             marquee=self.announcementMode and self.settings["announcement_marquee"],
+            announcement=self.announcementMode,
         )
 
     ####################################################################
@@ -724,6 +908,46 @@ class ControllerWindow(QWidget):
         self.settings = save_settings(self.settings)
         self.output.apply_settings(self.settings)
         self.update_background_controls()
+
+    def set_remote_control_enabled(self, enabled):
+        if self.remote_mode or not self.remoteServer:
+            return
+        self.settings["remote_control_enabled"] = bool(enabled)
+        self.settings = update_remote_pairing_state(self.settings)
+        self.remoteServer.pairing_code = self.settings["remote_pairing_code"]
+        self.update_remote_connection_info()
+
+        if enabled and not self.remoteServer.start():
+            self.settings["remote_control_enabled"] = False
+            self.settings = update_remote_pairing_state(self.settings)
+            self.remoteServer.pairing_code = self.settings["remote_pairing_code"]
+            self.update_remote_connection_info()
+            self.remoteControlEnabled.blockSignals(True)
+            self.remoteControlEnabled.setChecked(False)
+            self.remoteControlEnabled.blockSignals(False)
+        elif not enabled:
+            self.remoteServer.stop()
+
+    def update_remote_status(self, message):
+        if hasattr(self, "remoteStatus"):
+            self.remoteStatus.setText(message)
+        if hasattr(self, "remoteReconnectButton"):
+            self.remoteReconnectButton.setEnabled(
+                message.startswith(("Disconnected", "Connection failed"))
+            )
+
+    def update_remote_connection_info(self):
+        if not hasattr(self, "remoteConnectionInfo") or not self.remoteServer:
+            return
+        addresses = ", ".join(f"{address}:{REMOTE_PORT}" for address in local_addresses())
+        self.remoteConnectionInfo.setText(
+            f"Host: {addresses}\nPairing code: {self.remoteServer.pairing_code}"
+        )
+
+    def set_announcement_marquee_from_remote(self, enabled):
+        self.announcementMarquee.setChecked(enabled)
+        if self.remoteServer:
+            self.remoteServer.broadcast_session()
 
     def choose_background_color(self):
 
@@ -796,6 +1020,8 @@ class ControllerWindow(QWidget):
 
     def closeEvent(self, event: QCloseEvent):
         try:
+            if self.remoteServer:
+                self.remoteServer.close()
             if self.output:
                 self.output.close()
         finally:

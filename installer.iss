@@ -28,7 +28,7 @@ ArchitecturesInstallIn64BitMode=x64
 
 PrivilegesRequired=admin
 
-SetupIconFile=assets\icon.ico
+SetupIconFile=src\vista\assets\icon.ico
 LicenseFile=LICENSE.txt
 UninstallDisplayIcon={app}\{#MyAppExeName}
 

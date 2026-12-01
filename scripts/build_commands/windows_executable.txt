@@ -1,0 +1,1 @@
+pyinstaller --name Vista --onedir --windowed --icon src\vista\assets\icon.ico --paths src --add-data "src\vista\data\lyrics.json;data" --add-data "src\vista\assets;assets" src\run.py

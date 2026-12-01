@@ -2,10 +2,10 @@
 
 
 a = Analysis(
-    ['main.py'],
-    pathex=[],
+    ['src/run.py'],
+    pathex=['src'],
     binaries=[],
-    datas=[('lyrics.json', '.'), ('assets', 'assets')],
+    datas=[('src/vista/data/lyrics.json', 'data'), ('src/vista/assets', 'assets')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -32,7 +32,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['assetsicon.ico'],
+    icon='src/vista/assets/icon.ico',
 )
 coll = COLLECT(
     exe,

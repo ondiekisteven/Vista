@@ -1,0 +1,1 @@
+"""Vista worship presentation application."""
