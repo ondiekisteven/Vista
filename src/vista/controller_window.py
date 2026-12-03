@@ -274,8 +274,8 @@ class ControllerWindow(QWidget):
             self.remoteServer.statusChanged.connect(self.update_remote_status)
             if self.settings["remote_control_enabled"]:
                 self.set_remote_control_enabled(True)
-        if not self.remote_mode:
-            QTimer.singleShot(1500, lambda: self.check_for_updates(automatic=True))
+        # if not self.remote_mode:
+        #     QTimer.singleShot(1500, lambda: self.check_for_updates(automatic=True))
 
     ####################################################################
     # UI
@@ -575,7 +575,7 @@ class ControllerWindow(QWidget):
         updates_layout.addWidget(self.updateStatus)
         self.checkUpdatesButton = QPushButton("Check for updates")
         self.checkUpdatesButton.setObjectName("SecondaryActionButton")
-        self.checkUpdatesButton.clicked.connect(self.check_for_updates)
+        # self.checkUpdatesButton.clicked.connect(self.check_for_updates)
         updates_layout.addWidget(self.checkUpdatesButton)
         layout.addWidget(updates_card)
 
