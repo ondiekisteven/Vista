@@ -1,9 +1,9 @@
 import json
 import shutil
 
-from PySide6.QtCore import QThread, QTimer, Qt, QUrl, Signal
-from PySide6.QtGui import QColor, QCloseEvent, QDesktopServices, QFont, QIcon
-from PySide6.QtWidgets import (
+from PySide2.QtCore import QThread, QTimer, Qt, QUrl, Signal
+from PySide2.QtGui import QColor, QCloseEvent, QDesktopServices, QFont, QIcon
+from PySide2.QtWidgets import (
     QCheckBox,
     QColorDialog,
     QFormLayout,

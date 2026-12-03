@@ -1,7 +1,9 @@
 import sys
+from pathlib import Path
 
-from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QApplication, QDialog
+from PySide2.QtCore import QCoreApplication
+from PySide2.QtGui import QIcon
+from PySide2.QtWidgets import QApplication, QDialog
 
 from .controller_window import ControllerWindow
 from .helpers import resource_path
@@ -11,6 +13,15 @@ from .remote_control import RemoteConnectionDialog, RemoteControlClient
 
 def main():
     remote_mode = "--remote" in sys.argv[1:]
+    if hasattr(sys, "_MEIPASS"):
+        bundled_root = Path(sys._MEIPASS)
+        for plugin_dir in (
+            bundled_root / "PySide2" / "Qt" / "plugins",
+            bundled_root / "PySide2" / "plugins",
+        ):
+            if plugin_dir.is_dir():
+                QCoreApplication.addLibraryPath(str(plugin_dir))
+                break
     app = QApplication([sys.argv[0]])
     app.setWindowIcon(QIcon(str(resource_path("assets/icon.ico"))))
 
@@ -31,7 +42,7 @@ def main():
     def connect_to_another_output(current_controller):
         client = RemoteControlClient()
         dialog = RemoteConnectionDialog(client, current_controller)
-        if dialog.exec() != QDialog.DialogCode.Accepted:
+        if dialog.exec_() != QDialog.Accepted:
             client.close()
             return
         attach_remote_controller(client)
@@ -40,12 +51,12 @@ def main():
     if remote_mode:
         client = RemoteControlClient()
         dialog = RemoteConnectionDialog(client)
-        if dialog.exec() != QDialog.DialogCode.Accepted:
+        if dialog.exec_() != QDialog.Accepted:
             client.close()
             return 0
         attach_remote_controller(client)
         app.aboutToQuit.connect(client.close)
-        return app.exec()
+        return app.exec_()
 
     output = OutputWindow()
     controller = ControllerWindow(output)
@@ -53,7 +64,7 @@ def main():
     def connect_remote():
         client = RemoteControlClient()
         dialog = RemoteConnectionDialog(client, controller)
-        if dialog.exec() != QDialog.DialogCode.Accepted:
+        if dialog.exec_() != QDialog.Accepted:
             client.close()
             return
 
@@ -63,4 +74,4 @@ def main():
     controller.connectRemoteRequested.connect(connect_remote)
     controller.show()
     output.show()
-    return app.exec()
+    return app.exec_()

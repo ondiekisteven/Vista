@@ -4,7 +4,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from packaging.version import InvalidVersion, Version
-from PySide6.QtCore import QObject, Signal
+from PySide2.QtCore import QObject, Signal
 
 from .app_version import APP_VERSION
 

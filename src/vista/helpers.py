@@ -2,8 +2,8 @@ import json
 from pathlib import Path
 import sys
 
-from PySide6.QtWidgets import QWidget
-from PySide6.QtGui import (
+from PySide2.QtWidgets import QWidget
+from PySide2.QtGui import (
     QPainter,
     QColor,
     QPen,
@@ -12,7 +12,7 @@ from PySide6.QtGui import (
     QTextOption,
     QFontMetrics
 )
-from PySide6.QtCore import Qt, QRectF, QTimer
+from PySide2.QtCore import Qt, QRectF, QTimer
 from bs4 import BeautifulSoup
 import re
 

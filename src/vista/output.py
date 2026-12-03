@@ -1,6 +1,6 @@
-from PySide6.QtWidgets import QWidget, QLabel, QVBoxLayout
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QIcon, QPainter
+from PySide2.QtWidgets import QWidget, QLabel, QVBoxLayout
+from PySide2.QtCore import Qt
+from PySide2.QtGui import QColor, QIcon, QPainter
 
 from .app_settings import load_settings
 from .helpers import PresentationRenderer, resource_path

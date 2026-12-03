@@ -6,7 +6,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from packaging.version import InvalidVersion, Version
-from PySide6.QtCore import QObject, Signal
+from PySide2.QtCore import QObject, Signal
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))

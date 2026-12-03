@@ -4,10 +4,10 @@ import hmac
 import json
 import socket
 
-from PySide6.QtCore import QObject, QTimer, Signal, Qt, QUrl
-from PySide6.QtNetwork import QAbstractSocket, QHostAddress, QUdpSocket
-from PySide6.QtWebSockets import QWebSocket, QWebSocketServer
-from PySide6.QtWidgets import (
+from PySide2.QtCore import QObject, QTimer, Signal, Qt, QUrl
+from PySide2.QtNetwork import QAbstractSocket, QHostAddress, QUdpSocket
+from PySide2.QtWebSockets import QWebSocket, QWebSocketServer
+from PySide2.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QFormLayout,
@@ -62,7 +62,7 @@ class RemoteControlServer(QObject):
         self.auth_timers = {}
         self.server = QWebSocketServer(
             "Vista Remote Control",
-            QWebSocketServer.SslMode.NonSecureMode,
+            QWebSocketServer.NonSecureMode,
             self,
         )
         self.server.newConnection.connect(self.accept_connection)
@@ -74,7 +74,7 @@ class RemoteControlServer(QObject):
     def start(self):
         if self.server.isListening():
             return True
-        address = QHostAddress(QHostAddress.SpecialAddress.AnyIPv4)
+        address = QHostAddress(QHostAddress.AnyIPv4)
         if not self.server.listen(address, REMOTE_PORT):
             self.statusChanged.emit(f"Could not start remote control: {self.server.errorString()}")
             return False
@@ -101,7 +101,7 @@ class RemoteControlServer(QObject):
             "name": socket.gethostname(),
             "port": REMOTE_PORT,
         }).encode("utf-8")
-        broadcast = QHostAddress(QHostAddress.SpecialAddress.Broadcast)
+        broadcast = QHostAddress(QHostAddress.Broadcast)
         self.discovery_socket.writeDatagram(payload, broadcast, DISCOVERY_PORT)
 
     def close(self):
@@ -299,7 +299,7 @@ class RemoteControlClient(QObject):
 
     @property
     def is_connected(self):
-        return self.authenticated_state and self.socket.state() == QAbstractSocket.SocketState.ConnectedState
+        return self.authenticated_state and self.socket.state() == QAbstractSocket.ConnectedState
 
     def send_command(self, message):
         if self.is_connected:
@@ -445,10 +445,10 @@ class RemoteDiscovery(QObject):
     def scan(self):
         self.stop()
         share_flags = (
-            QAbstractSocket.BindFlag.ShareAddress
-            | QAbstractSocket.BindFlag.ReuseAddressHint
+            QAbstractSocket.ShareAddress
+            | QAbstractSocket.ReuseAddressHint
         )
-        address = QHostAddress(QHostAddress.SpecialAddress.AnyIPv4)
+        address = QHostAddress(QHostAddress.AnyIPv4)
         if not self.socket.bind(address, DISCOVERY_PORT, share_flags):
             self.scanFailed.emit(f"Could not listen for network discovery: {self.socket.errorString()}")
             return
@@ -476,6 +476,6 @@ class RemoteDiscovery(QObject):
 
     def stop(self):
         self.timer.stop()
-        if self.socket.state() == QAbstractSocket.SocketState.BoundState:
+        if self.socket.state() == QAbstractSocket.BoundState:
             self.socket.close()
 
