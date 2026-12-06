@@ -24,6 +24,7 @@ DEFAULT_SETTINGS = {
     "remote_control_enabled": False,
     "remote_pairing_code": "",
     "remote_inactive_since": None,
+    "check_for_updates_on_startup": True
 }
 
 

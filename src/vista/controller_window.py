@@ -36,6 +36,7 @@ from .helpers import resource_path
 from .app_version import APP_VERSION
 from .update_checker import UpdateCheckWorker
 from .remote_control import REMOTE_PORT, RemoteControlServer, local_addresses
+from .constants import *
 
 
 CONTROLLER_STYLE = """
@@ -275,7 +276,8 @@ class ControllerWindow(QWidget):
             if self.settings["remote_control_enabled"]:
                 self.set_remote_control_enabled(True)
         if not self.remote_mode:
-            QTimer.singleShot(1500, lambda: self.check_for_updates(automatic=True))
+            if self.settings['check_for_updates_on_startup']:
+                QTimer.singleShot(1500, lambda: self.check_for_updates(automatic=True))
 
     ####################################################################
     # UI
@@ -569,10 +571,19 @@ class ControllerWindow(QWidget):
         update_title = QLabel(f"Vista {APP_VERSION}")
         update_title.setObjectName("MutedText")
         updates_layout.addWidget(update_title)
-        self.updateStatus = QLabel("Updates are checked when Vista starts.")
+        if self.settings['check_for_updates_on_startup']:
+            self.updateStatus = QLabel(UPDATES_CHECKED_AT_STARTUP)
+        else: 
+            self.updateStatus = QLabel(UPDATES_NOT_CHECKED_AT_STARTUP)
         self.updateStatus.setObjectName("MutedText")
         self.updateStatus.setWordWrap(True)
         updates_layout.addWidget(self.updateStatus)
+
+        self.checkUpdatesOnStartup = QCheckBox("Check for Updates at startup")
+        self.checkUpdatesOnStartup.setChecked(self.settings["check_for_updates_on_startup"])
+        self.checkUpdatesOnStartup.toggled.connect(self.set_check_updates)
+        updates_layout.addWidget(self.checkUpdatesOnStartup)
+
         self.checkUpdatesButton = QPushButton("Check for updates")
         self.checkUpdatesButton.setObjectName("SecondaryActionButton")
         self.checkUpdatesButton.clicked.connect(self.check_for_updates)
@@ -908,6 +919,14 @@ class ControllerWindow(QWidget):
         self.settings = save_settings(self.settings)
         self.output.apply_settings(self.settings)
         self.update_background_controls()
+
+    def set_check_updates(self, enabled):
+        self.settings['check_for_updates_on_startup'] = enabled
+        if self.settings['check_for_updates_on_startup']:
+            self.updateStatus.setText(UPDATES_CHECKED_AT_STARTUP)
+        else: 
+            self.updateStatus.setText(UPDATES_NOT_CHECKED_AT_STARTUP)
+        save_settings(self.settings)
 
     def set_remote_control_enabled(self, enabled):
         if self.remote_mode or not self.remoteServer:
