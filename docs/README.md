@@ -2,6 +2,8 @@
 
 This folder contains the content for a simple documentation landing page for Vista.
 
+The [Downloads page](downloads.md) points to GitHub's latest stable release, so the published download target stays current as new releases are published.
+
 ## Publish it
 
 The easiest way to publish it is to host the docs folder as a static site on GitHub Pages, Netlify, or any web host that serves static files.
