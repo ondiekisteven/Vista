@@ -8,6 +8,9 @@ from PySide6.QtCore import QObject, Signal
 
 from .app_version import APP_VERSION
 from .app_settings import DATA_DIR
+from .logging_setup import get_logger
+
+logger = get_logger("updates")
 
 
 RELEASE_API_URL = "https://api.github.com/repos/ondiekisteven/Vista/releases/latest"
@@ -15,6 +18,7 @@ USER_AGENT = "Vista-update-checker"
 
 
 def get_latest_release():
+    logger.info("Checking GitHub for the latest release")
     request = Request(
         RELEASE_API_URL,
         headers={
@@ -53,7 +57,7 @@ def download_installer(version, installer_url):
     if not installer_url.startswith("https://github.com/"):
         raise ValueError("GitHub returned an invalid installer URL")
 
-    print("[*] wants to download new update....")
+    logger.info("Installer download starting for version %s", version)
     safe_version = re.sub(r"[^A-Za-z0-9._-]", "_", version)
     update_dir = DATA_DIR / "updates"
     update_dir.mkdir(parents=True, exist_ok=True)
@@ -71,6 +75,7 @@ def download_installer(version, installer_url):
             raise ValueError("The downloaded installer is empty")
         temporary.replace(destination)
     except Exception:
+        logger.exception("Installer download failed for version %s", version)
         temporary.unlink(missing_ok=True)
         raise
     return str(destination)
@@ -85,7 +90,7 @@ class UpdateCheckWorker(QObject):
             tag, url, installer_url, available = get_latest_release()
             self.finished.emit(tag, url, installer_url or "", available)
         except (URLError, TimeoutError, ValueError, json.JSONDecodeError) as error:
-            print("Update check failed:", error)
+            logger.exception("Update check failed")
             self.failed.emit(str(error))
 
 
@@ -103,4 +108,5 @@ class InstallerDownloadWorker(QObject):
             installer_path = download_installer(self.version, self.installer_url)
             self.finished.emit(self.version, installer_path)
         except (URLError, TimeoutError, OSError, ValueError) as error:
+            logger.exception("Installer download worker failed")
             self.failed.emit(str(error))

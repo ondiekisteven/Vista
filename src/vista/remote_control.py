@@ -18,6 +18,9 @@ from PySide6.QtWidgets import (
     QPushButton,
     QVBoxLayout,
 )
+from .logging_setup import get_logger
+
+logger = get_logger("remote")
 
 
 REMOTE_PORT = 8765
@@ -31,7 +34,7 @@ def local_addresses():
             if not address.startswith("127."):
                 addresses.add(address)
     except OSError:
-        pass
+        logger.exception("Could not resolve local network addresses")
 
     if not addresses:
         probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -41,7 +44,7 @@ def local_addresses():
             if not address.startswith("127."):
                 addresses.add(address)
         except OSError:
-            pass
+            logger.exception("Could not probe local network address")
         finally:
             probe.close()
 
@@ -76,14 +79,18 @@ class RemoteControlServer(QObject):
             return True
         address = QHostAddress(QHostAddress.SpecialAddress.AnyIPv4)
         if not self.server.listen(address, REMOTE_PORT):
+            logger.error("Remote server failed to listen: %s", self.server.errorString())
             self.statusChanged.emit(f"Could not start remote control: {self.server.errorString()}")
             return False
         self.statusChanged.emit(f"Listening on port {REMOTE_PORT}")
+        logger.info("Remote control listening on port %s", REMOTE_PORT)
         self.advertise()
         self.advert_timer.start()
         return True
 
     def stop(self):
+        if self.server.isListening():
+            logger.info("Remote control server stopping")
         self.advert_timer.stop()
         if self.server.isListening():
             self.server.close()
@@ -124,6 +131,7 @@ class RemoteControlServer(QObject):
                 lambda peer=client: self.remove_client(peer)
             )
             self.clients.add(client)
+            logger.info("Remote client connected from %s", client.peerAddress().toString())
 
     def remove_client(self, client):
         self.clients.discard(client)
@@ -134,13 +142,14 @@ class RemoteControlServer(QObject):
             self.statusChanged.emit("Listening for a remote controller")
 
     def handle_message(self, client, raw_message):
-        print(f"[***] Received message from {client.peerAddress().toString()}: {raw_message}")
         try:
             message = json.loads(raw_message)
         except (TypeError, json.JSONDecodeError):
+            logger.warning("Invalid JSON from remote client %s", client.peerAddress().toString())
             client.close()
             return
         if not isinstance(message, dict):
+            logger.warning("Non-object message from remote client %s", client.peerAddress().toString())
             client.close()
             return
 
@@ -153,14 +162,17 @@ class RemoteControlServer(QObject):
                 supplied.encode("utf-8"), self.pairing_code.encode("utf-8")
             )
             if another_controller:
+                logger.warning("Rejected additional remote controller")
                 self.send(client, {"type": "error", "message": "A remote controller is already connected."})
                 client.close()
                 return
             if not valid:
+                logger.warning("Remote authentication failed for %s", client.peerAddress().toString())
                 self.send(client, {"type": "error", "message": "Pairing code was not accepted."})
                 client.close()
                 return
             self.authorized_clients.add(client)
+            logger.info("Remote controller authenticated from %s", client.peerAddress().toString())
             auth_timer = self.auth_timers.pop(client, None)
             if auth_timer:
                 auth_timer.stop()
@@ -169,6 +181,7 @@ class RemoteControlServer(QObject):
             return
 
         command = message.get("type")
+        logger.info("Remote command received: %s", command)
         if command == "present":
             text = message.get("text", "")
             if isinstance(text, str) and len(text) <= 20000:
@@ -182,6 +195,8 @@ class RemoteControlServer(QObject):
             self.controller.set_announcement_marquee_from_remote(
                 bool(message.get("enabled", False))
             )
+        else:
+            logger.warning("Ignoring unknown remote command: %s", command)
 
     @staticmethod
     def send(client, message):
@@ -246,6 +261,7 @@ class RemoteControlClient(QObject):
             self.port = REMOTE_PORT
             address = f"ws://{host}:{REMOTE_PORT}"
         self.code = code.strip().upper()
+        logger.info("Connecting to remote Vista at %s:%s", self.host, self.port)
         self.authenticated_state = False
         self.failure_reported = False
         self.session = None
@@ -266,8 +282,10 @@ class RemoteControlClient(QObject):
         try:
             message = json.loads(raw_message)
         except (TypeError, json.JSONDecodeError):
+            logger.warning("Invalid JSON received from remote Vista")
             return
         if not isinstance(message, dict):
+            logger.warning("Ignoring non-object message received from remote Vista")
             return
         if message.get("type") == "session":
             self.session = message
@@ -295,6 +313,7 @@ class RemoteControlClient(QObject):
         if self.failure_reported:
             return
         self.failure_reported = True
+        logger.warning("Remote connection failed: %s", message)
         self.failed.emit(message)
 
     @property
@@ -450,6 +469,7 @@ class RemoteDiscovery(QObject):
         )
         address = QHostAddress(QHostAddress.SpecialAddress.AnyIPv4)
         if not self.socket.bind(address, DISCOVERY_PORT, share_flags):
+            logger.error("Remote discovery bind failed: %s", self.socket.errorString())
             self.scanFailed.emit(f"Could not listen for network discovery: {self.socket.errorString()}")
             return
         self.scanStarted.emit()
@@ -461,12 +481,14 @@ class RemoteDiscovery(QObject):
             try:
                 message = json.loads(bytes(raw).decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError):
+                logger.debug("Ignoring malformed remote discovery datagram")
                 continue
             if not isinstance(message, dict) or message.get("service") != "vista-output":
                 continue
             try:
                 port = int(message.get("port", REMOTE_PORT))
             except (TypeError, ValueError):
+                logger.debug("Ignoring discovery datagram with invalid port")
                 continue
             self.deviceFound.emit(sender.toString(), str(message.get("name", "Vista")), port)
 

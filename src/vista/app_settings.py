@@ -29,6 +29,8 @@ DEFAULT_SETTINGS = {
 
 
 def load_settings():
+    from .logging_setup import get_logger
+    logger = get_logger("settings")
     settings = DEFAULT_SETTINGS.copy()
 
     if SETTINGS_FILE.exists():
@@ -38,17 +40,26 @@ def load_settings():
 
             if isinstance(loaded, dict):
                 settings.update(loaded)
+            else:
+                logger.warning("Settings file did not contain a JSON object; using defaults")
         except (OSError, json.JSONDecodeError):
-            pass
+            logger.exception("Could not load settings from %s; using defaults", SETTINGS_FILE)
 
     return normalize_settings(settings)
 
 
 def save_settings(settings):
+    from .logging_setup import get_logger
+    logger = get_logger("settings")
     normalized = normalize_settings(settings)
 
-    with open(SETTINGS_FILE, "w", encoding="utf8") as f:
-        json.dump(normalized, f, indent=2)
+    try:
+        with open(SETTINGS_FILE, "w", encoding="utf8") as f:
+            json.dump(normalized, f, indent=2)
+    except OSError:
+        logger.exception("Could not save settings to %s", SETTINGS_FILE)
+        raise
+    logger.info("Settings saved")
 
     return normalized
 
@@ -86,6 +97,8 @@ def parse_utc_timestamp(value):
     try:
         parsed = datetime.fromisoformat(value)
     except ValueError:
+        from .logging_setup import get_logger
+        get_logger("settings").warning("Invalid remote inactive timestamp in settings")
         return None
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)

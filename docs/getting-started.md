@@ -11,7 +11,7 @@
 
 ## Installation
 
-1. Download the latest Windows release.
+1. [Download the latest Windows release](downloads.md).
 2. Run the installer and follow the prompts.
 3. Launch Vista after installation completes.
 4. Prepare your song library in the app.

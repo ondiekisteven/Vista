@@ -7,9 +7,12 @@ from .controller_window import ControllerWindow
 from .helpers import resource_path
 from .output import OutputWindow
 from .remote_control import RemoteConnectionDialog, RemoteControlClient
+from .logging_setup import configure_logging
 
 
 def main():
+    logger = configure_logging()
+    logger.info("Application starting; arguments=%s", sys.argv[1:])
     remote_mode = "--remote" in sys.argv[1:]
     app = QApplication([sys.argv[0]])
     app.setWindowIcon(QIcon(str(resource_path("assets/icon.ico"))))
@@ -17,6 +20,7 @@ def main():
     active_remote = {"client": None, "controller": None}
 
     def attach_remote_controller(client):
+        logger.info("Attaching remote controller window")
         remote_controller = ControllerWindow(client, remote_mode=True)
         client.sessionReceived.connect(remote_controller.apply_remote_session)
         remote_controller.apply_remote_session(client.session or {})
@@ -29,23 +33,29 @@ def main():
         return remote_controller
 
     def connect_to_another_output(current_controller):
+        logger.info("Opening remote output connection dialog")
         client = RemoteControlClient()
         dialog = RemoteConnectionDialog(client, current_controller)
         if dialog.exec() != QDialog.DialogCode.Accepted:
+            logger.info("Remote output connection cancelled")
             client.close()
             return
         attach_remote_controller(client)
         current_controller.close()
 
     if remote_mode:
+        logger.info("Starting in remote controller mode")
         client = RemoteControlClient()
         dialog = RemoteConnectionDialog(client)
         if dialog.exec() != QDialog.DialogCode.Accepted:
+            logger.info("Initial remote connection cancelled")
             client.close()
             return 0
         attach_remote_controller(client)
         app.aboutToQuit.connect(client.close)
-        return app.exec()
+        result = app.exec()
+        logger.info("Application exiting with code %s", result)
+        return result
 
     output = OutputWindow()
     controller = ControllerWindow(output)
@@ -63,4 +73,6 @@ def main():
     controller.connectRemoteRequested.connect(connect_remote)
     controller.show()
     output.show()
-    return app.exec()
+    result = app.exec()
+    logger.info("Application exiting with code %s", result)
+    return result
