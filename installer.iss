@@ -47,4 +47,4 @@ Name: "{group}\Vista"; Filename: "{app}\Vista.exe"
 Name: "{autodesktop}\Vista"; Filename: "{app}\Vista.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Vista.exe"; Description: "Launch Vista"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Vista.exe"; Description: "Launch Vista"; Flags: nowait postinstall
