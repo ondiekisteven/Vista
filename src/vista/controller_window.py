@@ -1,10 +1,13 @@
 import json
 import shutil
+import subprocess
+import sys
 
 from PySide6.QtCore import QThread, QTimer, Qt, QUrl, Signal
 from PySide6.QtGui import QColor, QCloseEvent, QDesktopServices, QFont, QIcon
 from PySide6.QtWidgets import (
     QCheckBox,
+    QApplication,
     QColorDialog,
     QFormLayout,
     QPushButton,
@@ -34,7 +37,7 @@ from .app_settings import (
 )
 from .helpers import resource_path
 from .app_version import APP_VERSION
-from .update_checker import UpdateCheckWorker
+from .update_checker import InstallerDownloadWorker, UpdateCheckWorker
 from .remote_control import REMOTE_PORT, RemoteControlServer, local_addresses
 from .constants import *
 
@@ -263,6 +266,8 @@ class ControllerWindow(QWidget):
         self.currentSlideOnOutputIndex = None
         self.update_check_thread = None
         self.update_check_worker = None
+        self.installer_download_thread = None
+        self.installer_download_worker = None
         self.update_check_automatic = False
         self.remoteServer = None if remote_mode else RemoteControlServer(
             self, output, self.settings["remote_pairing_code"], self
@@ -611,7 +616,9 @@ class ControllerWindow(QWidget):
         return card, layout
 
     def check_for_updates(self, automatic=False):
-        if self.update_check_thread and self.update_check_thread.isRunning():
+        if (self.update_check_thread and self.update_check_thread.isRunning()) or (
+            self.installer_download_thread and self.installer_download_thread.isRunning()
+        ):
             return
 
         self.update_check_automatic = automatic
@@ -628,29 +635,83 @@ class ControllerWindow(QWidget):
         self.update_check_thread.finished.connect(self.update_check_worker.deleteLater)
         self.update_check_thread.start()
 
-    def handle_update_check_result(self, version, url, available):
-        self.update_check_finished(version, url, available, self.update_check_automatic)
+    def handle_update_check_result(self, version, url, installer_url, available):
+        self.update_check_finished(version, url, installer_url, available, self.update_check_automatic)
 
     def handle_update_check_error(self, error):
         self.update_check_failed(error, self.update_check_automatic)
 
-    def update_check_finished(self, version, url, available, automatic):
-        self.checkUpdatesButton.setEnabled(True)
+    def update_check_finished(self, version, url, installer_url, available, automatic):
         if available:
+            
+            self.checkUpdatesButton.setEnabled(False)
             self.updateStatus.setText(f"Update available: {version}")
             answer = QMessageBox.information(
                 self,
                 "Vista update available",
-                f"Vista {version} is available. Open the GitHub release page to download it?",
-                QMessageBox.Open | QMessageBox.Cancel,
-                QMessageBox.Open,
+                f"Vista {version} is available. Download and install it now?",
+                QMessageBox.Yes | QMessageBox.Cancel,
+                QMessageBox.Yes,
             )
-            if answer == QMessageBox.Open:
-                QDesktopServices.openUrl(QUrl(url))
+            if answer == QMessageBox.Yes:
+                self.updateStatus.setText(f"Vista {version} is available. Downloading installer...")
+                self.start_installer_download(version, installer_url)
         else:
+            self.checkUpdatesButton.setEnabled(True)
             self.updateStatus.setText("Vista is up to date.")
             if not automatic:
                 QMessageBox.information(self, "No updates", "You're using the latest version of Vista.")
+
+    def start_installer_download(self, version, installer_url):
+        self.checkUpdatesButton.setEnabled(False)
+        self.installer_download_thread = QThread(self)
+        self.installer_download_worker = InstallerDownloadWorker(version, installer_url)
+        self.installer_download_worker.moveToThread(self.installer_download_thread)
+        self.installer_download_thread.started.connect(self.installer_download_worker.run)
+        self.installer_download_worker.finished.connect(self.handle_installer_downloaded)
+        self.installer_download_worker.failed.connect(self.handle_installer_download_failed)
+        self.installer_download_worker.finished.connect(self.installer_download_thread.quit)
+        self.installer_download_worker.failed.connect(self.installer_download_thread.quit)
+        self.installer_download_thread.finished.connect(self.installer_download_worker.deleteLater)
+        self.installer_download_thread.start()
+
+    def handle_installer_downloaded(self, version, installer_path):
+        self.checkUpdatesButton.setEnabled(True)
+        self.updateStatus.setText(f"Vista {version} is downloaded and ready to install.")
+        answer = QMessageBox.information(
+            self,
+            "Vista update ready",
+            f"Vista {version} has been downloaded. Install it and restart Vista now?",
+            QMessageBox.Yes | QMessageBox.Cancel,
+            QMessageBox.Yes,
+        )
+        if answer != QMessageBox.Yes:
+            return
+
+        try:
+            # The Inno Setup installer requests elevation through its configured UAC prompt.
+            subprocess.Popen([
+                installer_path,
+                "/SILENT",
+                "/SUPPRESSMSGBOXES",
+                "/NORESTART",
+                "/SP-",
+                "/CLOSEAPPLICATIONS",
+                "/RESTARTAPPLICATIONS",
+            ])
+        except OSError as error:
+            QMessageBox.warning(self, "Could not start update", f"The installer could not be started: {error}")
+            return
+        QApplication.instance().quit()
+
+    def handle_installer_download_failed(self, error):
+        self.checkUpdatesButton.setEnabled(True)
+        self.updateStatus.setText("Could not download the update.")
+        QMessageBox.warning(
+            self,
+            "Update download failed",
+            f"Vista could not download the installer. Check your internet connection and try again.\n\n{error}",
+        )
 
     def update_check_failed(self, _error, automatic):
         self.checkUpdatesButton.setEnabled(True)
