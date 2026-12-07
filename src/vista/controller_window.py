@@ -40,7 +40,9 @@ from .app_version import APP_VERSION
 from .update_checker import InstallerDownloadWorker, UpdateCheckWorker
 from .remote_control import REMOTE_PORT, RemoteControlServer, local_addresses
 from .constants import *
+from .logging_setup import get_logger
 
+logger = get_logger("controller")
 
 CONTROLLER_STYLE = """
 QWidget {
@@ -243,6 +245,8 @@ class ControllerWindow(QWidget):
     def __init__(self, output, remote_mode=False):
         super().__init__()
 
+        logger.info("Creating controller window (remote_mode=%s)", remote_mode)
+
         self.output = output
         self.remote_mode = remote_mode
         self.settings = load_settings()
@@ -274,6 +278,7 @@ class ControllerWindow(QWidget):
         )
 
         self.build_ui()
+        logger.info("Controller UI built")
 
         self.load_library()
         if self.remoteServer:
@@ -616,6 +621,7 @@ class ControllerWindow(QWidget):
         return card, layout
 
     def check_for_updates(self, automatic=False):
+        logger.info("Update check requested (automatic=%s)", automatic)
         if (self.update_check_thread and self.update_check_thread.isRunning()) or (
             self.installer_download_thread and self.installer_download_thread.isRunning()
         ):
@@ -639,11 +645,12 @@ class ControllerWindow(QWidget):
         self.update_check_finished(version, url, installer_url, available, self.update_check_automatic)
 
     def handle_update_check_error(self, error):
+        logger.error("Update check failed: %s", error)
         self.update_check_failed(error, self.update_check_automatic)
 
     def update_check_finished(self, version, url, installer_url, available, automatic):
         if available:
-            
+            logger.info("Update found for %s", version)
             self.checkUpdatesButton.setEnabled(False)
             self.updateStatus.setText(f"Update available: {version}")
             answer = QMessageBox.information(
@@ -654,8 +661,11 @@ class ControllerWindow(QWidget):
                 QMessageBox.Yes,
             )
             if answer == QMessageBox.Yes:
+                logger.info("User accepted downloading installer for %s", version)
                 self.updateStatus.setText(f"Vista {version} is available. Downloading installer...")
                 self.start_installer_download(version, installer_url)
+            else: 
+                logger.info("User declined downloading installer.")
         else:
             self.checkUpdatesButton.setEnabled(True)
             self.updateStatus.setText("Vista is up to date.")
@@ -663,6 +673,7 @@ class ControllerWindow(QWidget):
                 QMessageBox.information(self, "No updates", "You're using the latest version of Vista.")
 
     def start_installer_download(self, version, installer_url):
+        logger.info("Starting installer download for %s", version)
         self.checkUpdatesButton.setEnabled(False)
         self.installer_download_thread = QThread(self)
         self.installer_download_worker = InstallerDownloadWorker(version, installer_url)
@@ -676,6 +687,7 @@ class ControllerWindow(QWidget):
         self.installer_download_thread.start()
 
     def handle_installer_downloaded(self, version, installer_path):
+        logger.info("Installer download completed for %s", version)
         self.checkUpdatesButton.setEnabled(True)
         self.updateStatus.setText(f"Vista {version} is downloaded and ready to install.")
         answer = QMessageBox.information(
@@ -699,12 +711,15 @@ class ControllerWindow(QWidget):
                 "/CLOSEAPPLICATIONS",
                 "/RESTARTAPPLICATIONS",
             ])
+            logger.info("Launching installer for %s", version)
         except OSError as error:
+            logger.exception("Could not launch installer")
             QMessageBox.warning(self, "Could not start update", f"The installer could not be started: {error}")
             return
         QApplication.instance().quit()
 
     def handle_installer_download_failed(self, error):
+        logger.error("Installer download failed: %s", error)
         self.checkUpdatesButton.setEnabled(True)
         self.updateStatus.setText("Could not download the update.")
         QMessageBox.warning(
@@ -716,6 +731,7 @@ class ControllerWindow(QWidget):
     def update_check_failed(self, _error, automatic):
         self.checkUpdatesButton.setEnabled(True)
         self.updateStatus.setText("Could not check for updates.")
+        logger.error("Update check failed: %s", _error)
         if not automatic:
             QMessageBox.warning(
                 self,
@@ -736,17 +752,23 @@ class ControllerWindow(QWidget):
 
         # First run
         if not lyrics_file.exists():
+            logger.info("Installing default song library at %s", lyrics_file)
             shutil.copy(
                 resource_path("data/lyrics.json"),
                 lyrics_file
             )
 
-        with open(lyrics_file, "r", encoding="utf8") as f:
-            self.songs = json.load(f)
+        try:
+            with open(lyrics_file, "r", encoding="utf8") as f:
+                self.songs = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            logger.exception("Could not load song library from %s", lyrics_file)
+            raise
 
         self.filtered_songs = self.songs.copy()
 
         self.populate_song_list()
+        logger.info("Loaded %s songs", len(self.songs))
 
     def populate_song_list(self):
 
@@ -776,6 +798,7 @@ class ControllerWindow(QWidget):
         ]
 
         self.populate_song_list()
+        logger.debug("Song list filtered; %s results", len(self.filtered_songs))
 
     ####################################################################
     # Announcement
@@ -793,6 +816,7 @@ class ControllerWindow(QWidget):
             if isinstance(data, list):
                 self.announcements = [item.strip() for item in data if isinstance(item, str) and item.strip()]
         except (OSError, json.JSONDecodeError):
+            logger.exception("Could not load announcements from %s", path)
             self.announcements = []
 
         self.announcementList.blockSignals(True)
@@ -800,10 +824,17 @@ class ControllerWindow(QWidget):
         for message in self.announcements:
             self.announcementList.addItem(message.replace("\n", " "))
         self.announcementList.blockSignals(False)
+        logger.info("Loaded %s announcements", len(self.announcements))
 
     def persist_announcements(self):
-        with open(DATA_DIR / "announcements.json", "w", encoding="utf8") as file:
-            json.dump(self.announcements, file, ensure_ascii=False, indent=2)
+        path = DATA_DIR / "announcements.json"
+        try:
+            with open(path, "w", encoding="utf8") as file:
+                json.dump(self.announcements, file, ensure_ascii=False, indent=2)
+        except OSError:
+            logger.exception("Could not save announcements to %s", path)
+            raise
+        logger.info("Saved announcements (%s entries)", len(self.announcements))
 
     def save_remote_announcement(self, message):
         if message in self.announcements:
@@ -815,6 +846,7 @@ class ControllerWindow(QWidget):
             self.remoteServer.broadcast_session()
 
     def apply_remote_session(self, session):
+        logger.info("Applying remote session")
         self.songs = session.get("songs", [])
         self.filtered_songs = self.songs.copy()
         self.populate_song_list()
@@ -836,6 +868,7 @@ class ControllerWindow(QWidget):
         message = self.announcementInput.toPlainText().strip()
         if not message:
             return
+        logger.info("Save announcement requested (remote=%s)", self.remote_mode)
         if self.remote_mode:
             if not self.output.save_announcement(message):
                 QMessageBox.warning(self, "Remote connection lost", "Reconnect to the output laptop before saving.")
@@ -859,6 +892,7 @@ class ControllerWindow(QWidget):
         message = self.announcementInput.toPlainText().strip()
         if not message:
             return
+        logger.info("Presenting announcement (%s characters)", len(message))
         self.current_slides = [message]
         self.songTitle.setText("Announcement")
         self.announcementMode = True
@@ -868,11 +902,13 @@ class ControllerWindow(QWidget):
         row = self.announcementList.currentRow()
         if row < 0 or row >= len(self.announcements):
             return
+        logger.info("Deleting announcement at row %s", row)
         del self.announcements[row]
         self.persist_announcements()
         self.load_announcements()
 
     def announcement_marquee_changed(self, enabled):
+        logger.info("Announcement marquee changed to %s", enabled)
         if self.remote_mode:
             self.settings["announcement_marquee"] = enabled
             if not self.output.set_announcement_marquee(enabled):
@@ -898,6 +934,7 @@ class ControllerWindow(QWidget):
             return
 
         song = self.filtered_songs[row]
+        logger.info("Song selected: %s", song.get("title", "<untitled>"))
 
         self.songTitle.setText(song["title"])
         self.announcementMode = False
@@ -949,6 +986,7 @@ class ControllerWindow(QWidget):
             return
 
         slide = self.current_slides[row]
+        logger.info("Slide selected (%s of %s)", row + 1, len(self.current_slides))
         self.currentSlideOnOutputIndex = row
         if self.remoteServer and not self.remote_mode:
             self.remoteServer.remote_presentation_active = False
@@ -978,10 +1016,12 @@ class ControllerWindow(QWidget):
         })
 
         self.settings = save_settings(self.settings)
+        logger.info("Output settings changed")
         self.output.apply_settings(self.settings)
         self.update_background_controls()
 
     def set_check_updates(self, enabled):
+        logger.info("Check for updates on startup set to %s", enabled)
         self.settings['check_for_updates_on_startup'] = enabled
         if self.settings['check_for_updates_on_startup']:
             self.updateStatus.setText(UPDATES_CHECKED_AT_STARTUP)
@@ -992,6 +1032,7 @@ class ControllerWindow(QWidget):
     def set_remote_control_enabled(self, enabled):
         if self.remote_mode or not self.remoteServer:
             return
+        logger.info("Remote control enabled state changed to %s", enabled)
         self.settings["remote_control_enabled"] = bool(enabled)
         self.settings = update_remote_pairing_state(self.settings)
         self.remoteServer.pairing_code = self.settings["remote_pairing_code"]
@@ -1025,6 +1066,7 @@ class ControllerWindow(QWidget):
         )
 
     def set_announcement_marquee_from_remote(self, enabled):
+        logger.info("Announcement marquee changed remotely to %s", enabled)
         self.announcementMarquee.setChecked(enabled)
         if self.remoteServer:
             self.remoteServer.broadcast_session()
@@ -1099,6 +1141,7 @@ class ControllerWindow(QWidget):
         super().keyPressEvent(event)
 
     def closeEvent(self, event: QCloseEvent):
+        logger.info("Controller window closing")
         try:
             if self.remoteServer:
                 self.remoteServer.close()

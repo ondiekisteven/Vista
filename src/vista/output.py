@@ -4,12 +4,16 @@ from PySide6.QtGui import QColor, QIcon, QPainter
 
 from .app_settings import load_settings
 from .helpers import PresentationRenderer, resource_path
+from .logging_setup import get_logger
+
+logger = get_logger("output")
 
 
 class OutputWindow(QWidget):
 
     def __init__(self):
         super().__init__()
+        logger.info("Creating presentation output window")
 
         self.settings = load_settings()
 
@@ -40,6 +44,7 @@ class OutputWindow(QWidget):
         self.apply_settings(self.settings)
 
     def apply_settings(self, settings):
+        logger.info("Applying output settings (%sx%s)", settings["output_width"], settings["output_height"])
         self.settings = settings
 
         self.resize(
@@ -66,8 +71,10 @@ class OutputWindow(QWidget):
         )
 
     def update_text(self, text, marquee=False, announcement=False):
+        logger.info("Output content changed (%s characters; marquee=%s; announcement=%s)", len(text), marquee, announcement)
         self.label.set_text(text)
         self.label.set_marquee(marquee)
 
     def set_marquee(self, enabled):
+        logger.info("Output marquee changed to %s", enabled)
         self.label.set_marquee(enabled)
