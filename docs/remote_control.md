@@ -26,14 +26,14 @@ You can follow the full guide for a [fresh setup here](getting-started.md#gettin
  - **Enable Remote Control**
  We need to make this laptop accept incoming connections. To do that, to to Vista Settings, then ensure you enable the checkbox.
 
- <img src="./image-3.png" alt="enable-remote-access" height="200">
+ <img src="./image-3.png" alt="enable-remote-access" height="400">
 
   > N/B: when it's blue, it's enabled.
 
  - **Get IP Addresses**
  Once enabled, we need to take note of the IP addresses that are listed and the pairing code
 
-<img src="./image-6.png" alt="addresses-and-pairing-code" height="200">
+<img src="./image-6.png" alt="addresses-and-pairing-code" height="400">
 
  > TAKE NOTE OF THE IP ADDRESS THAT STARTS WITH 192.168... OR 172... 
  In my example, I had these addresses: 172.25.0.1:8765, 192.168.1.151:8765, 192.168.137.1:8765
@@ -53,13 +53,13 @@ You can follow the full guide for a [fresh setup here](getting-started.md#gettin
     
     2. Enter the address from the first laptop into the 'Host Address' input and the pairing code as illustrated below then connect.
 
-        <img src="./image-7.png" alt="connect-to-remote-computer" height="200">
+        <img src="./image-7.png" alt="connect-to-remote-computer" height="400">
 
 
     3. If the connection is accepted, you should see the settings page looking like below. The settings tab will change name to "Connection".
 
         
-        <img src="./image-8.png" alt="connected-to-remote" height="200">
+        <img src="./image-8.png" alt="connected-to-remote" height="400">
 
 
 **NOW YOU ARE CONNECTED TO THE HOST VISTA AND YOU CAN START SELECTING LYRICS FROM YOUR LAPTOP THAT WILL BE DISPLAYED ON THE SECOND LAPTOP**
