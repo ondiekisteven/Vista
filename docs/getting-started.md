@@ -58,4 +58,4 @@ With a sample image in the background, Vista adds lyrics without a background co
 
 
 
-Want to connect a second laptop to control the lyrics? [Click Here for guide](user-guide.md#control-vista-from-a-second-laptop).
+Want to connect a second laptop to control the lyrics? [Click Here for guide](remote_control.md).

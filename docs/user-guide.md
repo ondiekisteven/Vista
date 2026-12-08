@@ -26,6 +26,8 @@ Open the **Announcements** tab on the left. Write a message and choose **Save** 
 
 ## Control Vista from a second laptop
 
+For full guide, [Visit here](remote_control.md)
+
 On the laptop connected to OBS, open **Settings** and enable **Allow a controller on the local network**. Vista saves this preference and starts listening on future launches while it remains enabled. The page shows that laptop's network address and pairing code. The code survives app restarts and changes only after remote listening has been off for three hours. Keep both laptops on the same local network.
 
 On the second laptop, launch Vista normally, open **Settings**, and choose **Connect to another Vista output**. Choose **Find outputs on this network** to discover active Vista hosts, or enter the output laptop's address manually. Select the host, enter its pairing code, and connect. The remote controller receives the output laptop's song library and saved announcements. Songs, slides, and announcements it presents appear in the output window on the OBS laptop. Developers can also launch the controller directly with `python src/run.py --remote`.
