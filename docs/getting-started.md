@@ -24,26 +24,26 @@ On first run, Vista creates its local settings folder under your Windows user pr
 
 The main page opens on songs tab with nyimbo za kristo songs loaded by default.
 
-<img src="./image.png" alt="" height="200">
+<img src="./image.png" alt="" height="400">
 
 Selecting a song from the list opens it up on the preview pane and automatically displays the first slide to the output window
 
 The selected slide from the preview pane is what's displayed on the output window
 
-<img src="./image-1.png" alt="main-and-output-window" height="200">
+<img src="./image-1.png" alt="main-and-output-window" height="400">
 ---
 
 ## Setting Up in OBS Studio
 
 1. In OBS Studio, create a new scene (if none exists and ) add a window capture source
 
-<img src="./image-2.png" alt="new-scene" height="200">
+<img src="./image-2.png" alt="new-scene" height="400">
 
 2. Select the output window from vista. it's labeled as: **[Vista.exe]: Presentation Output**
 
 For the "Capture Method", you can toggle the options until you are able to see some output from the presentation window. I have used "Modern (WGC) in my case
 
-<img src="./image-4.png" alt="output-window-selection" height="200">
+<img src="./image-4.png" alt="output-window-selection" height="400">
 
 3. Click OK to confirm.
 
@@ -51,7 +51,7 @@ For the "Capture Method", you can toggle the options until you are able to see s
 
 With a sample image in the background, Vista adds lyrics without a background color
 
-<img src="./image-5.png" alt="Description" height="200">
+<img src="./image-5.png" alt="Description" height="400">
 
 
 ---
