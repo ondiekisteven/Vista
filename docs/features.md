@@ -30,6 +30,8 @@
 - Share the output laptop's song library and saved announcements with the remote controller
 - Pair the controller using a code shown in the host settings for that app session
 
+[SEE FULL GUIDE](remote-control.md)
+
 ---
 
 ## Output settings

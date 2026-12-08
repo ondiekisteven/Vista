@@ -29,7 +29,7 @@ Vista is a Windows desktop worship presentation app for churches. It helps a ser
 
 ## What it does
 
-Vista gives operators a lightweight control screen for selecting songs and sending their lyrics to an output window. The interface is intentionally simple so that the team can focus on leading worship rather than troubleshooting software.
+Vista is an application made specifically for displaying lyrics to obs studio. It allows displaying lyrics with no background color, announcements with marquee and controlling the output window from a second (remote) computer. 
 
 ---
 
@@ -37,8 +37,9 @@ Vista gives operators a lightweight control screen for selecting songs and sendi
 
 1. [Download the latest release](downloads.md).
 2. Install the application.
-3. Open Vista and load your song library.
+3. Open Vista and the default song library will be loaded.
 4. Select a song, preview it, and present it to your output display.
+5. On OBS studio, select the output window as the display  application.
 
 For the full setup walkthrough, see [Getting Started](getting-started.md).
 
