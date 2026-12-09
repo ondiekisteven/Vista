@@ -54,6 +54,7 @@ class OutputWindow(QWidget):
 
         self.label.min_font_size = settings["min_font_size"]
         self.label.max_font_size = settings["max_font_size"]
+        self.label.single_line_mode = settings["single_line_output"]
 
         self.setStyleSheet("background: transparent;")
 

@@ -1,54 +1,38 @@
 # Features
 
-## Song library
+## Song library and slide preview
 
-- Search songs quickly by title or lyrics
-- Browse a local library of worship songs
-- Preview the full slide structure before presenting
-
----
+- Search the local song library by title or lyrics.
+- Select a song to review its slides in the preview pane.
+- Select a slide to send it to the presentation output.
+- Use the keyboard to move through slides while the slide list is focused.
 
 ## Presentation output
 
-- Send lyrics to a dedicated output window
-- Use a second screen for the congregation
-- Control slide flow from the main app
-
----
+- Present lyrics in a separate window for a second display or OBS Studio.
+- Choose a transparent or solid background and adjust its color.
+- Set output dimensions and preferred font sizing.
+- Keep the slide's line breaks, or enable **Single line** at the top of the slide preview to join its lines. Vista automatically sizes text to fit the output window.
 
 ## Announcements
 
-- Save individual announcements for quick reuse
-- Select a recent announcement, edit it, and present it in the shared output window
-- Enable an optional scrolling marquee for announcement text
-
----
+- Save messages for reuse during a service.
+- Edit a saved message before presenting it.
+- Enable the optional marquee to scroll announcement text across the output.
 
 ## Remote control
 
-- Present songs and announcements from a second laptop on the same local network
-- Share the output laptop's song library and saved announcements with the remote controller
-- Pair the controller using a code shown in the host settings for that app session
+- Control an output computer from a second Vista laptop on the same local network.
+- Browse the host's song library and saved announcements from the controller.
+- Pair with the host using its address and pairing code.
+- While a remote controller is connected, the host controller window displays the controller computer's name in a persistent banner and shows a red outline.
 
-[SEE FULL GUIDE](remote_control.md)
+See [Remote Control Setup](remote_control.md) for pairing instructions.
 
----
+## Interface preferences
 
-## Output settings
+- Choose **Use dark theme** in **Settings** to switch between dark and light themes. Vista saves the choice for future launches.
 
-- Adjust output width and height
-- Choose a transparent or solid background
-- Change the background color for better contrast
-- Tune minimum and maximum font size
+## Local-first operation
 
----
-
-## Simple workflow
-
-Vista is designed to stay out of the way during a service. The interface is focused on a few key tasks: find a song, preview it, and present it.
-
----
-
-## Local-first design
-
-Everything is stored locally, which makes the app easier to manage in a church environment and reduces the need for internet connectivity during services.
+Vista keeps its settings and song library on the computer. An internet connection is not required for local presentation or remote control on a local network.

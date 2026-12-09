@@ -1,6 +1,6 @@
 # Vista
 
-Vista is a Windows desktop worship presentation app for churches. It helps a service team search songs, preview lyrics, and send them to a second display with a clean, readable output.
+Vista is a worship presentation app for Windows. Search your song library, preview slides, and send lyrics or announcements to a dedicated output window for a second display or OBS Studio.
 
 <div class="hero-buttons">
 
@@ -8,7 +8,7 @@ Vista is a Windows desktop worship presentation app for churches. It helps a ser
 
 [Get Started](getting-started.md)
 
-[See Features](features.md)
+[Explore Features](features.md)
 
 [Read the User Guide](user-guide.md)
 
@@ -16,45 +16,30 @@ Vista is a Windows desktop worship presentation app for churches. It helps a ser
 
 ---
 
-## Why Vista?
+## Designed for live services
 
-- Built for live worship services
-- Runs locally with no account required
-- Search songs quickly from your library
-- Present lyrics to a second screen
-- Adjust output size and background appearance
-- Designed to stay simple during a service
+- Find songs by title or lyrics
+- Preview slides before and during presentation
+- Display lyrics in a separate output window
+- Adjust the output size, background, and text layout
+- Control a host computer from another Vista laptop on the local network
 
----
-
-## What it does
-
-Vista is an application made specifically for displaying lyrics to obs studio. It allows displaying lyrics with no background color, announcements with marquee and controlling the output window from a second (remote) computer. 
-
----
+Vista stores its settings and song library locally. No account or internet connection is required to present.
 
 ## Quick start
 
-1. [Download the latest release](downloads.md).
-2. Install the application.
-3. Open Vista and the default song library will be loaded.
-4. Select a song, preview it, and present it to your output display.
-5. On OBS studio, select the output window as the display  application.
+1. [Download and install Vista](downloads.md).
+2. Open Vista and select a song from the **Songs** tab.
+3. Select a slide in the preview pane to display it in the output window.
+4. To show the output in OBS Studio, add a **Window Capture** source and select **[Vista.exe]: Presentation Output**.
 
-For the full setup walkthrough, see [Getting Started](getting-started.md).
-
----
-
-## Downloads
-
-Get the latest stable version, release notes, and platform packages from the [Vista downloads page](downloads.md).
-
----
+For a complete setup walkthrough, see [Getting Started](getting-started.md).
 
 ## Learn more
 
 - [Getting Started](getting-started.md)
-- [Download Vista](downloads.md)
 - [Features](features.md)
 - [User Guide](user-guide.md)
-- [FAQ](faq.md)
+- [Remote Control Setup](remote_control.md)
+- [Frequently Asked Questions](faq.md)
+- [Downloads and release notes](downloads.md)

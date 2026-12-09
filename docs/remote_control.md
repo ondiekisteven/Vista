@@ -1,66 +1,44 @@
-# Remote Controlling Lyrics
+# Set Up Remote Control
 
-This section walks you through the steps to get Vista connected and controlled from a second laptop.
+Use one computer as the **host**. It runs Vista's Presentation Output window and, if needed, OBS Studio. A second computer acts as the **controller** and sends song slides and announcements to the host.
 
-This feature is useful to allow one user to be in charge of searching, scrolling through lyrics and managing Vista while  the output is displayed in OBS studio running in a different laptop
+Both computers must run Vista and be connected to the same local network. An internet connection is not required.
 
-## 1. Installations
+## 1. Enable remote access on the host
 
-Ensure Vista is installed in both laptops.
+On the host computer, open Vista **Settings** and enable **Listen for remote controllers**. Vista starts listening and shows the host's network addresses and pairing code.
 
-Also confirm that you have the latest versions of Vista on both laptops. Remote connectivity was introduced in version v0.2.0. So any newer version will work just fine.
+![Enable remote access in Vista Settings](image-3.png)
 
+Keep the pairing code private. If Vista lists several addresses, use the address for the network both computers share. The address normally includes port `8765`.
 
-## 2. Connectivity
+![Host addresses and pairing code](image-6.png)
 
-For remote controlling to work, we need to ensure both laptops are connected to the same wifi, or using ethernet cable to connect both laptops.
+The host remembers the listening preference between launches. The pairing code stays the same while listening is enabled and changes after remote listening has been off for three hours.
 
-> N/B: You do not need to have internet for this feature to work. Just wifi without internet in it will work just fine.
+## 2. Connect from the controller computer
 
-## 3. Host Setup
+On the second computer, open Vista **Settings** and choose **Connect to another Vista output**. In the connection dialog, either scan for Vista outputs on the network and select the host, or enter the host's address manually. Enter the host's pairing code and connect.
 
-The host laptop is the one that is running OBS, that will be used to display the output lyrics. 
+![Connect to the host Vista computer](image-7.png)
 
-You can follow the full guide for a [fresh setup here](getting-started.md#getting-started)
+After a successful connection, Vista opens the controller's **Connection** tab. The controller receives the host's song library and saved announcements. Selecting a slide or presenting an announcement sends it to the host's Presentation Output window.
 
- - **Enable Remote Control**
- We need to make this laptop accept incoming connections. To do that, to to Vista Settings, then ensure you enable the checkbox.
+![Connected remote controller](image-8.png)
 
- <img src="./image-3.png" alt="enable-remote-access" height="400">
+On the host, the controller window displays a persistent connection banner with the controller computer's name and a red outline. The indicator remains visible while the host operator changes tabs and disappears when the controller disconnects.
 
-  > N/B: when it's blue, it's enabled.
+## Reconnect or change hosts
 
- - **Get IP Addresses**
- Once enabled, we need to take note of the IP addresses that are listed and the pairing code
+If the connection drops, open the controller's **Connection** tab and choose **Reconnect**. To connect to a different host, choose **Find or connect to another output**.
 
-<img src="./image-6.png" alt="addresses-and-pairing-code" height="400">
+Only one remote controller can connect to a host at a time. The host operator can still use the local controller during a remote session.
 
- > TAKE NOTE OF THE IP ADDRESS THAT STARTS WITH 192.168... OR 172... 
- In my example, I had these addresses: 172.25.0.1:8765, 192.168.1.151:8765, 192.168.137.1:8765
+## Troubleshooting
 
- **Also, take note of the pairing code: F265EF67A68E in my example** Check what you have on your side.
+- Confirm that both computers are on the same network and can communicate with each other.
+- If network discovery does not find the host, enter its address manually.
+- If the connection fails, check that the host firewall allows Vista on the local network. Vista uses TCP port `8765` for control and UDP port `8766` for discovery.
+- Confirm that the pairing code matches the one currently shown in the host's Settings.
 
-
-## 4. Second Laptop Setup
-
-The second laptop will be used to select lyrics, that will be displayed on the first laptop we just finished setting up.
-
-You can follow the full guide for a [fresh setup here](getting-started.md#getting-started) in case you have not installed Vista yet
-
-- **Connect to remote address**
-
-    1. Click on the "Connect to another vista output" button to open the dialog shown on the image below
-    
-    2. Enter the address from the first laptop into the 'Host Address' input and the pairing code as illustrated below then connect.
-
-        <img src="./image-7.png" alt="connect-to-remote-computer" height="400">
-
-
-    3. If the connection is accepted, you should see the settings page looking like below. The settings tab will change name to "Connection".
-
-        
-        <img src="./image-8.png" alt="connected-to-remote" height="400">
-
-
-**NOW YOU ARE CONNECTED TO THE HOST VISTA AND YOU CAN START SELECTING LYRICS FROM YOUR LAPTOP THAT WILL BE DISPLAYED ON THE SECOND LAPTOP**
-
+Use remote control only on a trusted private network. Do not forward Vista's remote-control ports to the public internet.
