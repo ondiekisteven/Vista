@@ -1,6 +1,7 @@
 import json
 import os
 import secrets
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -12,6 +13,7 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 SETTINGS_FILE = DATA_DIR / "settings.json"
 REMOTE_PAIRING_GRACE = timedelta(hours=3)
+DEVELOPMENT_PAIRING_CODE = "000000000000"
 
 DEFAULT_SETTINGS = {
     "output_width": 1500,
@@ -69,6 +71,11 @@ def save_settings(settings):
 def update_remote_pairing_state(settings, now=None):
     """Keep the pairing code stable until remote listening has been off for 3 hours."""
     normalized = normalize_settings(settings)
+    if not getattr(sys, "frozen", False):
+        normalized["remote_pairing_code"] = DEVELOPMENT_PAIRING_CODE
+        normalized["remote_inactive_since"] = None
+        return save_settings(normalized)
+
     now = now or datetime.now(timezone.utc)
     code = str(normalized["remote_pairing_code"]).upper()
     if len(code) != 12 or any(character not in "0123456789ABCDEF" for character in code):

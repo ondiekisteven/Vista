@@ -28,6 +28,9 @@ After a successful connection, Vista opens the controller's **Connection** tab. 
 
 On the host, the controller window displays a persistent connection banner with the controller computer's name and a red outline. The indicator remains visible while the host operator changes tabs and disappears when the controller disconnects.
 
+![remote connected banner](image-9.png)
+
+
 ## Reconnect or change hosts
 
 If the connection drops, open the controller's **Connection** tab and choose **Reconnect**. To connect to a different host, choose **Find or connect to another output**.

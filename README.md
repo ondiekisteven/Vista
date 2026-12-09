@@ -9,6 +9,8 @@
 
 To run from a checkout, install dependencies with `python -m pip install -r requirements.txt`, then launch `python src/run.py`.
 
+When running from source, Vista uses the fixed remote pairing code `000000000000` to simplify local development. PyInstaller builds use generated pairing codes with the normal three-hour rotation behavior.
+
 An application created to replace easyworship in our church, since EasyWorship wasn't providing the features we mainly needed. 
 ### The main feature provided here is the output window supporting no background color, so it's easy to display contents on OBS without blocking anything below it.
 This is all we wanted from Easyworship and didn't find. so here we are
