@@ -46,195 +46,113 @@ logger = get_logger("controller")
 
 CONTROLLER_STYLE = """
 QWidget {
-    background: #0f1115;
-    color: #eef2f7;
+    background: #f4f3ee;
+    color: #25312f;
     font-family: Segoe UI;
     font-size: 13px;
 }
 
 QTabWidget::pane {
-    border: 0;
-    margin-top: 8px;
+    border: 1px solid #e1e2dc;
+    border-radius: 10px;
+    background: #fafaf7;
+    top: -1px;
 }
 
 QTabBar::tab {
-    background: #171b22;
-    color: #aeb7c4;
-    border: 1px solid #262d38;
-    border-bottom: 0;
-    padding: 10px 18px;
-    margin-right: 6px;
-    border-top-left-radius: 7px;
-    border-top-right-radius: 7px;
+    background: transparent;
+    color: #687571;
+    border: 1px solid transparent;
+    padding: 10px 16px;
+    margin-right: 4px;
+    border-radius: 7px;
+    font-weight: 600;
 }
 
-QTabBar::tab:selected {
-    background: #202631;
-    color: #ffffff;
-}
+QTabBar::tab:selected { background: #e5efea; color: #17664f; }
+QTabBar::tab:hover { color: #244d40; background: #ebece6; }
 
-QTabBar::tab:hover {
-    color: #ffffff;
-    background: #1c222c;
-}
-
-QWidget#Panel {
-    background: #171b22;
-    border: 1px solid #262d38;
-    border-radius: 8px;
-}
-
-QWidget#SettingsPanel {
-    background: #171b22;
-    border: 1px solid #262d38;
-    border-radius: 8px;
+QWidget#Panel, QWidget#SettingsPanel {
+    background: #fffefa;
+    border: 1px solid #e1e2dc;
+    border-radius: 10px;
 }
 
 QFrame#SettingsCard {
-    background: #171b22;
-    border: 1px solid #262d38;
-    border-radius: 8px;
+    background: #fffefa;
+    border: 1px solid #e5e6df;
+    border-radius: 9px;
 }
 
-QLabel#SettingsGroupTitle {
-    color: #8f9aaa;
-    font-size: 11px;
-    font-weight: 700;
-}
+QLabel#SettingsGroupTitle { color: #527066; font-size: 11px; font-weight: 700; }
+QScrollArea#SettingsScrollArea { border: 0; background: transparent; }
+QScrollArea#SettingsScrollArea QWidget#SettingsContent { background: transparent; }
+QLabel#SectionTitle { color: #20342d; font-size: 19px; font-weight: 700; }
+QLabel#MutedText { color: #718078; font-size: 12px; }
 
-QScrollArea#SettingsScrollArea {
-    border: 0;
-    background: transparent;
+QLineEdit, QTextEdit, QSpinBox {
+    background: #ffffff;
+    color: #25312f;
+    border: 1px solid #d8ddd7;
+    border-radius: 7px;
+    padding: 9px 10px;
+    selection-background-color: #26765c;
 }
-
-QScrollArea#SettingsScrollArea QWidget#SettingsContent {
-    background: transparent;
-}
-
-QLabel#SectionTitle {
-    color: #ffffff;
-    font-size: 18px;
-    font-weight: 700;
-}
-
-QLabel#MutedText {
-    color: #8f9aaa;
-    font-size: 12px;
-}
-
-QLineEdit,
-QTextEdit,
-QSpinBox {
-    background: #10141b;
-    color: #f7f9fc;
-    border: 1px solid #2b3442;
-    border-radius: 6px;
-    padding: 8px 10px;
-    selection-background-color: #2f6fed;
-}
-
-QLineEdit:focus,
-QTextEdit:focus,
-QSpinBox:focus {
-    border-color: #4f8cff;
-}
-
-QSpinBox::up-button,
-QSpinBox::down-button {
-    width: 20px;
-    border: 0;
-    background: #202631;
-}
+QLineEdit:focus, QTextEdit:focus, QSpinBox:focus { border-color: #37866a; }
+QSpinBox::up-button, QSpinBox::down-button { width: 20px; border: 0; background: #edf2ed; }
 
 QListWidget {
-    background: #10141b;
-    border: 1px solid #2b3442;
+    background: #ffffff;
+    border: 1px solid #e0e4de;
     border-radius: 8px;
     outline: 0;
     padding: 6px;
 }
-
-QListWidget::item {
-    color: #dfe6ef;
-    border-radius: 6px;
-    padding: 9px 10px;
-    margin: 2px;
-}
-
-QListWidget::item:hover {
-    background: #1d2531;
-}
-
+QListWidget::item { color: #34443e; border-radius: 6px; padding: 9px 10px; margin: 2px; }
+QListWidget::item:hover { background: #f1f5f1; }
 QListWidget::item:selected {
-    background: #2f6fed;
-    color: #ffffff;
+    background: #e2f0e9;
+    color: #155c45;
+    border-left: 3px solid #318064;
+    padding-left: 7px;
 }
 
 QPushButton {
-    background: #2f6fed;
+    background: #26765c;
     color: #ffffff;
     border: 0;
-    border-radius: 6px;
-    padding: 9px 14px;
+    border-radius: 7px;
+    padding: 9px 15px;
     font-weight: 600;
 }
-
-QPushButton:hover {
-    background: #3f7df1;
-}
-
+QPushButton:hover { background: #1e684f; }
+QPushButton:pressed { background: #18583f; }
 QPushButton#PrimaryActionButton {
-    background: #16804a;
+    background: #17694f;
     padding: 11px 18px;
     font-size: 14px;
     font-weight: 700;
 }
-
-QPushButton#PrimaryActionButton:hover {
-    background: #1b9657;
-}
-
+QPushButton#PrimaryActionButton:hover { background: #125b43; }
 QPushButton#SecondaryActionButton {
-    background: #29313d;
-    color: #cbd3de;
-    border: 1px solid #3a4554;
+    background: #eef1eb;
+    color: #40544b;
+    border: 1px solid #d8ded6;
 }
+QPushButton#SecondaryActionButton:hover { background: #e3eae2; color: #29473a; }
+QPushButton:disabled { background: #e5e8e2; color: #929b94; }
 
-QPushButton#SecondaryActionButton:hover {
-    background: #343e4c;
-    color: #ffffff;
-}
-
-QPushButton:disabled {
-    background: #242a34;
-    color: #6f7886;
-}
-
-QCheckBox {
-    spacing: 8px;
-    color: #dfe6ef;
-}
-
+QCheckBox { spacing: 8px; color: #34443e; }
 QCheckBox::indicator {
     width: 18px;
     height: 18px;
     border-radius: 4px;
-    border: 1px solid #3a4554;
-    background: #10141b;
+    border: 1px solid #cbd4cb;
+    background: #ffffff;
 }
-
-QCheckBox::indicator:checked {
-    background: #2f6fed;
-    border-color: #2f6fed;
-}
-
-QSplitter::handle {
-    background: #0f1115;
-}
-
-QSplitter::handle:horizontal {
-    width: 10px;
-}
+QCheckBox::indicator:checked { background: #26765c; border-color: #26765c; }
+QSplitter::handle { background: #f4f3ee; }
+QSplitter::handle:horizontal { width: 10px; }
 """
 
 
@@ -258,12 +176,13 @@ class ControllerWindow(QWidget):
         self.current_slides = []
 
         self.setWindowTitle(APP_NAME)
+        self.setObjectName("HostControllerWindow")
         
         self.setWindowIcon(QIcon(str(resource_path("assets/icon.ico"))))
 
         self.resize(1100, 700)
         self.setFont(QFont("Segoe UI", 10))
-        self.setStyleSheet(CONTROLLER_STYLE)
+        self.apply_theme()
 
         self.announcementMode = False
         self.announcements = []
@@ -283,6 +202,7 @@ class ControllerWindow(QWidget):
         self.load_library()
         if self.remoteServer:
             self.remoteServer.statusChanged.connect(self.update_remote_status)
+            self.remoteServer.controllerChanged.connect(self.show_remote_controller)
             if self.settings["remote_control_enabled"]:
                 self.set_remote_control_enabled(True)
         if not self.remote_mode:
@@ -295,12 +215,25 @@ class ControllerWindow(QWidget):
 
     def build_ui(self):
 
-        root = QHBoxLayout(self)
-        root.setContentsMargins(18, 18, 18, 18)
-        root.setSpacing(0)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(20, 20, 20, 20)
+        root.setSpacing(10)
+
+        self.remoteControlBanner = QLabel()
+        self.remoteControlBanner.setAlignment(Qt.AlignCenter)
+        self.remoteControlBanner.setStyleSheet("background: #9b2525; color: white; padding: 10px; font-size: 15px; font-weight: 700; border-radius: 7px;")
+        self.remoteControlBanner.hide()
+        root.addWidget(self.remoteControlBanner)
+
+        content = QWidget()
+        contentLayout = QHBoxLayout(content)
+        contentLayout.setContentsMargins(0, 0, 0, 0)
+        contentLayout.setSpacing(12)
+        root.addWidget(content)
 
         splitter = QSplitter(Qt.Horizontal)
-        root.addWidget(splitter)
+        splitter.setHandleWidth(12)
+        contentLayout.addWidget(splitter)
 
         tabs = QTabWidget()
         tabs.setDocumentMode(True)
@@ -485,6 +418,11 @@ class ControllerWindow(QWidget):
         subtitle = QLabel("Configure the output and remote connection.")
         subtitle.setObjectName("MutedText")
         layout.addWidget(subtitle)
+
+        self.darkThemeEnabled = QCheckBox("Use dark theme")
+        self.darkThemeEnabled.setChecked(self.settings["dark_theme"])
+        self.darkThemeEnabled.toggled.connect(self.set_dark_theme)
+        layout.addWidget(self.darkThemeEnabled)
 
         output_card, output_layout = self.create_settings_card("OUTPUT")
 
@@ -1019,6 +957,43 @@ class ControllerWindow(QWidget):
         logger.info("Output settings changed")
         self.output.apply_settings(self.settings)
         self.update_background_controls()
+
+    def apply_theme(self):
+        dark_style = """
+QWidget { background: #202522; color: #e2e8e3; }
+QTabWidget::pane { border-color: #39423d; background: #272d29; }
+QTabBar::tab { color: #aebbb2; }
+QTabBar::tab:selected { background: #35483e; color: #a2e0c0; }
+QTabBar::tab:hover { color: #e2e8e3; background: #303a34; }
+QWidget#Panel, QWidget#SettingsPanel { background: #292f2b; border-color: #3c4640; }
+QFrame#SettingsCard { background: #292f2b; border-color: #3c4640; }
+QLabel#SettingsGroupTitle { color: #a2c9b2; }
+QLabel#MutedText { color: #a3afa7; }
+QLabel#SectionTitle { color: #e4eee7; }
+QLineEdit, QTextEdit, QSpinBox, QListWidget { background: #1f2421; color: #e2e8e3; border-color: #424d46; }
+QListWidget::item { color: #d1dbd4; }
+QListWidget::item:hover { background: #303a34; }
+QListWidget::item:selected { background: #315341; color: #c2f0d5; border-left-color: #54a579; }
+QCheckBox { color: #d1dbd4; }
+QCheckBox::indicator { background: #1f2421; border-color: #59665e; }
+QPushButton#SecondaryActionButton { background: #343d37; color: #d5e0d8; border-color: #4a574f; }
+QSplitter::handle { background: #202522; }
+"""
+        theme = dark_style if self.settings.get("dark_theme", True) else ""
+        self.setStyleSheet(CONTROLLER_STYLE + theme + "\nQWidget#HostControllerWindow[remoteActive='true'] { border: 4px solid #e54848; border-radius: 8px; }")
+
+    def set_dark_theme(self, enabled):
+        self.settings["dark_theme"] = bool(enabled)
+        self.settings = save_settings(self.settings)
+        self.apply_theme()
+
+    def show_remote_controller(self, name):
+        active = bool(name)
+        self.remoteControlBanner.setVisible(active)
+        if active:
+            self.remoteControlBanner.setText(f"REMOTE CONTROL ACTIVE · {name}")
+        self.setProperty("remoteActive", active)
+        self.apply_theme()
 
     def set_check_updates(self, enabled):
         logger.info("Check for updates on startup set to %s", enabled)

@@ -53,6 +53,7 @@ def local_addresses():
 
 class RemoteControlServer(QObject):
     statusChanged = Signal(str)
+    controllerChanged = Signal(object)
 
     def __init__(self, controller, output, pairing_code, parent=None):
         super().__init__(parent)
@@ -62,6 +63,7 @@ class RemoteControlServer(QObject):
         self.remote_presentation_active = False
         self.clients = set()
         self.authorized_clients = set()
+        self.controller_names = {}
         self.auth_timers = {}
         self.server = QWebSocketServer(
             "Vista Remote Control",
@@ -98,6 +100,8 @@ class RemoteControlServer(QObject):
             client.close()
         self.clients.clear()
         self.authorized_clients.clear()
+        self.controller_names.clear()
+        self.controllerChanged.emit(None)
         self.statusChanged.emit("Remote control is off")
 
     def advertise(self):
@@ -136,6 +140,9 @@ class RemoteControlServer(QObject):
     def remove_client(self, client):
         self.clients.discard(client)
         self.authorized_clients.discard(client)
+        self.controller_names.pop(client, None)
+        if not self.authorized_clients:
+            self.controllerChanged.emit(None)
         self.auth_timers.pop(client, None)
         client.deleteLater()
         if self.server.isListening():
@@ -172,6 +179,11 @@ class RemoteControlServer(QObject):
                 client.close()
                 return
             self.authorized_clients.add(client)
+            controller_name = str(message.get("name", "Remote controller")).strip()[:80]
+            if not controller_name:
+                controller_name = "Remote controller"
+            self.controller_names[client] = controller_name
+            self.controllerChanged.emit(controller_name)
             logger.info("Remote controller authenticated from %s", client.peerAddress().toString())
             auth_timer = self.auth_timers.pop(client, None)
             if auth_timer:
@@ -276,7 +288,11 @@ class RemoteControlClient(QObject):
         return True
 
     def send_authentication(self):
-        self.socket.sendTextMessage(json.dumps({"type": "authenticate", "code": self.code}))
+        self.socket.sendTextMessage(json.dumps({
+            "type": "authenticate",
+            "code": self.code,
+            "name": socket.gethostname(),
+        }))
 
     def handle_message(self, raw_message):
         try:

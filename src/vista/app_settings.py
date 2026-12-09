@@ -24,7 +24,8 @@ DEFAULT_SETTINGS = {
     "remote_control_enabled": False,
     "remote_pairing_code": "",
     "remote_inactive_since": None,
-    "check_for_updates_on_startup": True
+    "check_for_updates_on_startup": True,
+    "dark_theme": True,
 }
 
 
@@ -120,6 +121,7 @@ def normalize_settings(settings):
     normalized["transparent_output"] = bool(normalized["transparent_output"])
     normalized["announcement_marquee"] = bool(normalized["announcement_marquee"])
     normalized["remote_control_enabled"] = bool(normalized["remote_control_enabled"])
+    normalized["dark_theme"] = bool(normalized["dark_theme"])
     normalized["remote_pairing_code"] = str(normalized["remote_pairing_code"])
     inactive_since = normalized["remote_inactive_since"]
     normalized["remote_inactive_since"] = inactive_since if isinstance(inactive_since, str) else None
