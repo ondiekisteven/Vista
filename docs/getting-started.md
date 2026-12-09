@@ -3,59 +3,40 @@
 ## Requirements
 
 - Windows 10 or newer
-- OBS studio
-- A second laptop (optional if you want to control the output remotely)
+- OBS Studio, if you plan to capture Vista's output in a stream
+- A second computer on the same local network, if you plan to use remote control
 
----
-
-## Installation
+## Install Vista
 
 1. [Download the latest Windows release](downloads.md).
-2. Run the installer and follow the prompts.
-3. Launch Vista after installation completes.
+2. Run the installer and follow the setup prompts.
+3. Launch Vista from the Start menu or desktop shortcut.
 
----
+## Select a song and present a slide
 
-## First launch
+On first launch, Vista opens the **Songs** tab with the included Nyimbo za Kristo library. Search for a song, then select it to load its slides in the preview pane. Select a slide to display it in the separate Presentation Output window.
 
-### songs tab
+![Vista song library and slide preview](image.png)
 
-On first run, Vista creates its local settings folder under your Windows user profile.
+![Selected slide in the preview and output windows](image-1.png)
 
-The main page opens on songs tab with nyimbo za kristo songs loaded by default.
+Use **Single line** at the top right of the slide preview to join the slide's lines into one line. Leave it off to preserve the slide's line breaks. Vista adjusts the text size to fit the output window. The setting is saved for your next session.
 
-<img src="./image.png" alt="" height="400">
+## Capture Vista in OBS Studio
 
-Selecting a song from the list opens it up on the preview pane and automatically displays the first slide to the output window
+1. In OBS Studio, open or create a scene.
+2. Add a **Window Capture** source.
+3. Select **[Vista.exe]: Presentation Output** as the window.
+4. If the output is not visible, try another **Capture Method** in the source properties, then select **OK**.
 
-The selected slide from the preview pane is what's displayed on the output window
+When the output background is transparent, OBS can composite the lyrics over another source, such as a camera or background image.
 
-<img src="./image-1.png" alt="main-and-output-window" height="400">
----
+![Vista presentation output over a background in OBS Studio](image-5.png)
 
-## Setting Up in OBS Studio
+## Choose an interface theme
 
-1. In OBS Studio, create a new scene (if none exists and ) add a window capture source
+Open **Settings** and select **Use dark theme** to switch between dark and light themes. Vista remembers your choice.
 
-<img src="./image-2.png" alt="new-scene" height="400">
+## Set up a remote controller
 
-2. Select the output window from vista. it's labeled as: **[Vista.exe]: Presentation Output**
-
-For the "Capture Method", you can toggle the options until you are able to see some output from the presentation window. I have used "Modern (WGC) in my case
-
-<img src="./image-4.png" alt="output-window-selection" height="400">
-
-3. Click OK to confirm.
-
-> The output window will automatically update
-
-With a sample image in the background, Vista adds lyrics without a background color
-
-<img src="./image-5.png" alt="Description" height="400">
-
-
----
-
-
-
-Want to connect a second laptop to control the lyrics? [Click Here for guide](remote_control.md).
+To control Vista from another computer, connect both computers to the same local network and follow the [Remote Control Setup](remote_control.md) guide. Internet access is not required for a local connection.
