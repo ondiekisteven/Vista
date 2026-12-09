@@ -262,9 +262,15 @@ class ControllerWindow(QWidget):
         self.slideCount = QLabel("0 slides")
         self.slideCount.setObjectName("MutedText")
 
+        self.singleLineOutput = QCheckBox("Single line")
+        self.singleLineOutput.setToolTip("Display each slide as one line, shrinking text to fit")
+        self.singleLineOutput.setChecked(self.settings["single_line_output"])
+        self.singleLineOutput.toggled.connect(self.set_single_line_output)
+
         rightHeader = QHBoxLayout()
         rightHeader.addWidget(self.songTitle)
         rightHeader.addStretch()
+        rightHeader.addWidget(self.singleLineOutput)
         rightHeader.addWidget(self.slideCount)
 
         rightLayout.addLayout(rightHeader)
@@ -957,6 +963,13 @@ class ControllerWindow(QWidget):
         logger.info("Output settings changed")
         self.output.apply_settings(self.settings)
         self.update_background_controls()
+
+    def set_single_line_output(self, enabled):
+        self.settings["single_line_output"] = bool(enabled)
+        self.settings = save_settings(self.settings)
+        self.output.apply_settings(self.settings)
+        if self.currentSlideOnOutputIndex is not None:
+            self.slide_selected(self.currentSlideOnOutputIndex)
 
     def apply_theme(self):
         dark_style = """

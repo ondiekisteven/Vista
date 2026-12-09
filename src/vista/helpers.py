@@ -114,6 +114,7 @@ class PresentationRenderer(QWidget):
 
         self.max_font_size = 120
         self.min_font_size = 12
+        self.single_line_mode = False
 
         self.margin = 40
 
@@ -203,7 +204,7 @@ class PresentationRenderer(QWidget):
 
         metrics = QFontMetrics(font)
 
-        lines = self.wrap_text(metrics, rect.width())
+        lines = self.layout_lines(metrics, rect.width())
 
         total_height = len(lines) * metrics.lineSpacing()
 
@@ -248,8 +249,16 @@ class PresentationRenderer(QWidget):
 
         low = self.min_font_size
         high = self.max_font_size
-
         best = low
+
+        minimum_font = QFont(self.font_family, low)
+        minimum_font.setBold(True)
+        if not self.text_fits(minimum_font):
+            high = low - 1
+            low = 1
+            best = 1
+        else:
+            best = low
 
         while low <= high:
 
@@ -275,39 +284,54 @@ class PresentationRenderer(QWidget):
 
         width = self.width() - self.margin * 2
 
-        lines = self.wrap_text(metrics, width)
+        lines = self.layout_lines(metrics, width)
 
         height = len(lines) * metrics.lineSpacing()
 
-        return height <= (self.height() - self.margin * 2)
+        return (
+            height <= (self.height() - self.margin * 2)
+            and all(metrics.horizontalAdvance(line) <= width for line in lines)
+        )
+
+    def layout_lines(self, metrics, max_width):
+        if self.single_line_mode:
+            text = " ".join(self.text.split())
+            return [text] if text else []
+
+        result = []
+        paragraphs = self.text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        for paragraph in paragraphs:
+            words = paragraph.split()
+            if not words:
+                result.append("")
+                continue
+
+            current = ""
+            for word in words:
+                chunks = []
+                while metrics.horizontalAdvance(word) > max_width and word:
+                    end = 1
+                    while end < len(word) and metrics.horizontalAdvance(word[:end + 1]) <= max_width:
+                        end += 1
+                    chunks.append(word[:end])
+                    word = word[end:]
+                if word:
+                    chunks.append(word)
+
+                for index, chunk in enumerate(chunks):
+                    trial = chunk if not current else f"{current} {chunk}"
+                    if metrics.horizontalAdvance(trial) <= max_width:
+                        current = trial
+                    else:
+                        if current:
+                            result.append(current)
+                        current = chunk
+                        if index < len(chunks) - 1:
+                            result.append(current)
+                            current = ""
+            if current:
+                result.append(current)
+        return result
 
     def wrap_text(self, metrics, max_width):
-
-        words = self.text.split()
-
-        if not words:
-            return []
-
-        lines = []
-
-        current = ""
-
-        for word in words:
-
-            trial = word if current == "" else current + " " + word
-
-            if metrics.horizontalAdvance(trial) <= max_width:
-
-                current = trial
-
-            else:
-
-                if current:
-                    lines.append(current)
-
-                current = word
-
-        if current:
-            lines.append(current)
-
-        return lines
+        return self.layout_lines(metrics, max_width)
