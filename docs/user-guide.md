@@ -16,7 +16,7 @@ When the slide list has focus, use these keys to move through it:
 Use **Single line** at the top right of the slide preview to choose the text layout:
 
 - **Off**: preserve the slide's line breaks and blank lines. Long lines wrap to fit the output window.
-- **On**: join the slide text into one line. Vista reduces the font size as needed to fit it across the output window.
+- **On**: ignore the slide's original line breaks and reflow its words to fit the output window. Vista chooses the largest font that fits, so the result can still span several lines.
 
 Vista also adjusts text size to fit the output window when preserving line breaks. The **Single line** choice is saved in Settings for future sessions.
 

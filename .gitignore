@@ -6,3 +6,4 @@ installer/
 upload_to_registry.txt
 .vscode
 lenv
+tasks

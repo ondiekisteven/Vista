@@ -10,9 +10,10 @@
 ## Presentation output
 
 - Present lyrics in a separate window for a second display or OBS Studio.
+- Automatically split stanzas with four or more lyric lines across slides while keeping the source lyrics unchanged.
 - Choose a transparent or solid background and adjust its color.
 - Set output dimensions and preferred font sizing.
-- Keep the slide's line breaks, or enable **Single line** at the top of the slide preview to join its lines. Vista automatically sizes text to fit the output window.
+- Keep the slide's line breaks, or enable **Single line** at the top of the slide preview to ignore them and reflow the words across the output area. Vista automatically chooses the largest font that fits; the reflowed text can span multiple lines.
 
 ## Announcements
 

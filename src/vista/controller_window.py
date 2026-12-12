@@ -35,7 +35,7 @@ from .app_settings import (
     save_settings,
     update_remote_pairing_state,
 )
-from .helpers import resource_path
+from .helpers import resource_path, split_long_stanzas_into_slides
 from .app_version import APP_VERSION
 from .update_checker import InstallerDownloadWorker, UpdateCheckWorker
 from .remote_control import REMOTE_PORT, RemoteControlServer, local_addresses
@@ -263,7 +263,7 @@ class ControllerWindow(QWidget):
         self.slideCount.setObjectName("MutedText")
 
         self.singleLineOutput = QCheckBox("Single line")
-        self.singleLineOutput.setToolTip("Display each slide as one line, shrinking text to fit")
+        self.singleLineOutput.setToolTip("Ignore the slide's line breaks and reflow its text to fill the output")
         self.singleLineOutput.setChecked(self.settings["single_line_output"])
         self.singleLineOutput.toggled.connect(self.set_single_line_output)
 
@@ -883,11 +883,7 @@ class ControllerWindow(QWidget):
         self.songTitle.setText(song["title"])
         self.announcementMode = False
 
-        self.current_slides = [
-            slide.strip()
-            for slide in song["lyrics"].split("\n\n")
-            if slide.strip()
-        ]
+        self.current_slides = split_long_stanzas_into_slides(song["lyrics"])
         self.current_slides.insert(0, song["title"])
 
         self.populate_slide_list()

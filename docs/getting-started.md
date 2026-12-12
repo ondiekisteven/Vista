@@ -20,7 +20,7 @@ On first launch, Vista opens the **Songs** tab with the included Nyimbo za Krist
 
 ![Selected slide in the preview and output windows](image-1.png)
 
-Use **Single line** at the top right of the slide preview to join the slide's lines into one line. Leave it off to preserve the slide's line breaks. Vista adjusts the text size to fit the output window. The setting is saved for your next session.
+Use **Single line** at the top right of the slide preview to ignore the slide's original line breaks and reflow its words to fill the output window. The resulting text can span several lines, using the largest font that fits. Leave it off to preserve the slide's line breaks. The setting is saved for your next session.
 
 ## Capture Vista in OBS Studio
 
