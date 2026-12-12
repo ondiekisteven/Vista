@@ -61,6 +61,35 @@ def insert_chorus_after_each_verse(lyrics: str) -> str:
     return "\n\n".join(result)
 
 
+def split_long_stanzas_into_slides(lyrics: str) -> list[str]:
+    """Split stanzas with four or more lyric lines into balanced slide chunks."""
+    slides = []
+    heading_pattern = re.compile(r"^(?:\d+|CHORUS\s*:?)$", re.IGNORECASE)
+
+    for stanza in lyrics.replace("\r\n", "\n").replace("\r", "\n").split("\n\n"):
+        stanza = stanza.strip()
+        if not stanza:
+            continue
+
+        lines = stanza.split("\n")
+        heading = lines[0] if heading_pattern.match(lines[0].strip()) else None
+        lyric_lines = lines[1:] if heading else lines
+
+        if len(lyric_lines) < 4:
+            slides.append(stanza)
+            continue
+
+        midpoint = (len(lyric_lines) + 1) // 2
+        first = lyric_lines[:midpoint]
+        second = lyric_lines[midpoint:]
+        if heading:
+            first.insert(0, heading)
+        slides.append("\n".join(first).strip())
+        slides.append("\n".join(second).strip())
+
+    return slides
+
+
 def html_to_text(html: str) -> str:
     soup = BeautifulSoup(html, "html.parser")
 
