@@ -14,7 +14,7 @@ Yes. Use a second display for the output window, or connect a second Vista compu
 
 ## How do I preserve line breaks in a slide?
 
-In the slide preview, leave **Single line** turned off. Vista preserves explicit line breaks and blank lines, wraps long lines, and adjusts the text size to fit the output window. Turn **Single line** on to join the slide into one line.
+In the slide preview, leave **Single line** turned off. Vista preserves explicit line breaks and blank lines, wraps long lines, and adjusts the text size to fit the output window. Turn **Single line** on to ignore the original line breaks and reflow all the text across the output area; the result may still use multiple lines.
 
 ## How do I change the app's theme?
 

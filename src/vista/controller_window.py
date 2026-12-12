@@ -263,7 +263,7 @@ class ControllerWindow(QWidget):
         self.slideCount.setObjectName("MutedText")
 
         self.singleLineOutput = QCheckBox("Single line")
-        self.singleLineOutput.setToolTip("Display each slide as one line, shrinking text to fit")
+        self.singleLineOutput.setToolTip("Ignore the slide's line breaks and reflow its text to fill the output")
         self.singleLineOutput.setChecked(self.settings["single_line_output"])
         self.singleLineOutput.toggled.connect(self.set_single_line_output)
 

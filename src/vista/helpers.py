@@ -295,11 +295,13 @@ class PresentationRenderer(QWidget):
 
     def layout_lines(self, metrics, max_width):
         if self.single_line_mode:
-            text = " ".join(self.text.split())
-            return [text] if text else []
+            # Ignore the source line breaks, then wrap the joined text to the
+            # output width so the font can grow to fill the available area.
+            paragraphs = [" ".join(self.text.split())]
+        else:
+            paragraphs = self.text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
 
         result = []
-        paragraphs = self.text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
         for paragraph in paragraphs:
             words = paragraph.split()
             if not words:
